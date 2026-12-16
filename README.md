@@ -15,18 +15,18 @@ devices and regions**.
 
 ## Contents
 
-| # | Chapter | Status |
-|---|---|---|
-| 0 | Introduction – workflow and standard data schema | ✔ |
-| 1 | Setup – packages, accounts, example data | ✔ |
-| 2 | Import and cleaning | ✔ |
-| 3 | Study area and period (optional) | ✔ |
-| 4 | ERA5 weather data | ✔ |
-| 5 | Derived weather and time variables | ✔ |
-| 6 | Flight height | ✔ |
-| 7 | Land cover (CLCplus Backbone) | ✔ |
-| 8 | Flight activity (hidden Markov model) | ✔ |
-| 9 | Study-specific filters and export | ✔ |
+| # | Chapter |
+|---|---|
+| 0 | Introduction – workflow and standard data schema |
+| 1 | Setup – packages, accounts, example data |
+| 2 | Import and cleaning |
+| 3 | Study area and period (optional) | 
+| 4 | ERA5 weather data | 
+| 5 | Derived weather and time variables | 
+| 6 | Flight height | 
+| 7 | Land cover (CLCplus Backbone) | 
+| 8 | Flight activity (hidden Markov model) | 
+| 9 | Study-specific filters and export | 
 
 ## Quick start
 
@@ -66,7 +66,7 @@ To protect the nest sites of this protected species, the positions of the exampl
 
 Please cite the tutorial together with the study whose methods it describes; see
 [How to cite this tutorial](https://marcel-be.github.io/movement-data-prep-tutorial/references.html#sec-how-to-cite)
-and [CITATION.cff](CITATION.cff) (GitHub: "Cite this repository").
+
 
 ## License
 
