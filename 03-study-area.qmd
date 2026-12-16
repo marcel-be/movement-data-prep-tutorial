@@ -1,0 +1,237 @@
+# 3 Study area and period (optional) {#sec-study-area}
+
+Tracking data often cover much more than the question you want to answer: migration routes, wintering areas, years or seasons you are not interested in. This chapter shows how to restrict the data to
+
+1.  a **study area** (a polygon, e.g. a country or federal state),
+2.  a **study period** and/or certain **months** (e.g. the breeding season),
+3.  **daylight hours** (between sunrise and sunset),
+
+and how to derive **one bounding box** – the rectangle used for all downloads of environmental data in the following chapters.
+
+::: {.callout-note title="Optional step"}
+Steps 1–3 are optional; each of them is switched on or off in `config.R` (section 6). If you switch all of them off, your data are passed on unchanged. **The bounding box is always needed**, so run this chapter in any case.
+
+Keep in mind: the bounding box is derived from the study area or – without clipping – from *all* fixes. **The larger the area, the larger and slower all downloads** (ERA5 weather, land cover, terrain model). Restricting the data here can therefore save hours of download and computing time later.
+:::
+
+```{r}
+#| label: setup
+#| warning: false
+library(dplyr, warn.conflicts = FALSE)
+library(ggplot2)
+library(sf)
+
+source("config.R")          # settings
+source("R/utils.R")         # helper functions ...
+load_tutorial_functions()   # ... and all other functions in R/
+
+tracks <- readRDS(file_tracks_clean)   # result of chapter 2
+tracks_all <- tracks                   # unchanged copy, for comparisons
+filter_log <- log_step(NULL, "Cleaned data (chapter 2)", tracks)
+```
+
+## Study area {#sec-clip}
+
+### Where are the fixes?
+
+The example study is about red kites in Hesse, but the birds migrate to Spain and spend the winter there. Before clipping, it is worth looking at where the fixes lie and how many of them are inside the study area:
+
+```{r}
+#| label: read-study-area
+if (clip_to_study_area) {   # set in config.R (example: TRUE)
+  study_area <- read_study_area(file_study_area)   # set in config.R (example: aoi_hesse_3035.gpkg)
+} else {
+  study_area <- NULL
+}
+```
+
+```{r}
+#| label: fig-map-before
+#| fig-cap: "All cleaned fixes (dots) and the study area (Hesse plus 2 km, outlined)."
+p <- ggplot() +
+  geom_point(data = tracks, aes(location_long, location_lat,
+                                colour = individual_local_identifier),
+             size = 0.2, alpha = 0.3) +
+  labs(x = "Longitude", y = "Latitude", colour = "Individual") +
+  guides(colour = guide_legend(override.aes = list(size = 2, alpha = 1))) +
+  theme_bw()
+if (!is.null(study_area)) {
+  p <- p + geom_sf(data = st_transform(study_area, 4326), fill = NA,
+                   colour = "black", linewidth = 0.6)
+}
+p + coord_sf(crs = 4326)
+```
+
+```{r}
+#| label: tbl-inside
+#| tbl-cap: "Number of fixes inside and outside the study area per individual."
+if (!is.null(study_area)) {
+  tracks |>
+    mutate(is_inside = in_area(tracks, study_area)) |>
+    summarise(fixes = n(),
+              inside = sum(is_inside),
+              percent_inside = round(100 * mean(is_inside), 1),
+              .by = individual_local_identifier)
+}
+```
+
+### Clipping
+
+The function `clip_to_area()` keeps only the fixes inside the polygon. The polygon can be stored in any coordinate reference system (the example uses EPSG:3035, the European equal-area projection); the fixes are transformed to it before the test.
+
+```{r}
+#| label: clip
+if (clip_to_study_area) {
+  tracks <- clip_to_area(tracks, study_area)
+}
+filter_log <- log_step(filter_log, "Clip to study area", tracks)
+```
+
+::: {.callout-important title="Adjust for your data"}
+- Set `clip_to_study_area` and `file_study_area` in `config.R`. Any polygon file that R can read should work (GeoPackage, shapefile, ...), in any coordinate reference system. If it contains several polygons (e.g. several districts), they are merged.
+- The example polygon contains a **2 km buffer** around the federal state of Hesse (study area), so that birds flying along the border are not cut off at every crossing. Consider a similar buffer for your own study area.
+:::
+
+**What clipping does to the tracks.** When an animal leaves the study area and comes back, the fixes in between are removed. The track then contains a **gap**: two consecutive fixes may be hours or months apart. Time lag, distance and speed to the previous fix (`time_lag_s`, `step_m`, `speed_kmh`) are recalculated after clipping, so that they refer to the fix that is now the previous one. Analyses that assume regular time steps (e.g. the hidden Markov model in chapter 8) must take such gaps into account.
+
+## Study period and season {#sec-period}
+
+Many questions refer to a certain period – for example only complete years, or only the breeding season. `filter_period()` keeps the fixes between `period_start` and `period_end` and/or in the months listed in `season_months`.
+
+```{r}
+#| label: period
+# set in config.R (example: all three NULL = no filter)
+if (!is.null(period_start) || !is.null(period_end) || !is.null(season_months)) {
+  tracks <- filter_period(tracks, start = period_start, end = period_end,
+                          months = season_months)
+}
+filter_log <- log_step(filter_log, "Study period / season", tracks)
+```
+
+```{r}
+#| label: fig-months
+#| fig-cap: "Number of fixes per month inside the study area. There are no fixes from November to January: the birds are in Spain then."
+tracks |>
+  mutate(month = factor(month.abb[as.integer(format(timestamp, "%m"))], levels = month.abb)) |>
+  ggplot(aes(month, fill = individual_local_identifier)) +
+  geom_bar() +
+  labs(x = NULL, y = "Number of fixes", fill = "Individual") +
+  theme_bw()
+```
+
+For the example, no period is set (`NULL`), so all fixes are kept.
+
+::: {.callout-important title="Adjust for your data"}
+Set `period_start`, `period_end` (e.g. `"2018-03-01"`) and/or `season_months` (e.g. `3:8` for March to August) in `config.R`. Months refer to the date in UTC.
+:::
+
+## Daylight only {#sec-daylight}
+
+For diurnal species such as the red kite, flight takes place during the day. If your question is about flight behaviour only, fixes at night add little information but cost computing time in all following steps.
+
+`filter_daylight()` computes sunrise and sunset for the position and date of each fix (package `suncalc`) and keeps the fixes in between. `daylight_buffer_min` adds some minutes before sunrise and after sunset (e.g. to include twilight). The local date is derived from the longitude, so this works anywhere in the world without knowing the time zone.
+
+How many fixes were recorded at night? This helps to decide whether the filter is worth it:
+
+```{r}
+#| label: tbl-night
+#| tbl-cap: "Share of fixes recorded between sunset and sunrise."
+night <- add_sun_times(tracks) |>
+  mutate(is_night = timestamp < sunrise | timestamp > sunset)
+night_share <- mean(night$is_night, na.rm = TRUE)
+night |>
+  summarise(fixes = n(),
+            at_night = sum(is_night, na.rm = TRUE),
+            percent_at_night = round(100 * mean(is_night, na.rm = TRUE), 1),
+            .by = individual_local_identifier)
+```
+
+```{r}
+#| label: daylight
+if (daylight_only) {   # set in config.R (example: FALSE = night fixes are kept)
+  tracks <- filter_daylight(tracks,
+                            buffer_min = daylight_buffer_min)   # set in config.R (example: 0 min)
+}
+filter_log <- log_step(filter_log, "Daylight only", tracks)
+```
+
+In the example, the filter is switched off (`daylight_only <- FALSE`): only about `r round(100 * night_share)` % of the fixes were recorded at night, so the filter would save little time.
+
+## The bounding box for all downloads {#sec-bbox}
+
+The next chapters download environmental data (for the example data, these files already exist): ERA5 weather (chapter 4), a terrain model (chapter 6) and land cover (chapter 7). All of them are downloaded for **one rectangle**, the *bounding box*, so that every fix is covered by every data set. `get_bbox()` derives it
+
+- from the **study area**, if you clipped the data, or
+- from the **extent of all fixes**, if you did not,
+
+and adds a buffer of `bbox_buffer_km` kilometres on all sides.
+
+**Why a buffer?** ERA5 weather data come as a grid with cells of about 0.25° (≈ 28 km north–south, ≈ 18 km east–west in Germany). To interpolate the weather at a fix, the grid points *around* the fix are needed. Without a buffer, fixes at the edge of the study area would lie outside the outermost grid points. 30 km are enough for ERA5.
+
+```{r}
+#| label: bbox
+bbox <- get_bbox(tracks,
+                 area      = study_area,       # NULL if not clipped
+                 buffer_km = bbox_buffer_km)   # set in config.R (example: 30 km)
+bbox
+```
+
+```{r}
+#| label: bbox-compare
+#| message: false
+bbox_without_clipping <- get_bbox(tracks_all, area = NULL, buffer_km = bbox_buffer_km)
+size_ratio <- bbox_size_km(bbox_without_clipping)[["area_km2"]] / bbox_size_km(bbox)[["area_km2"]]
+```
+
+For comparison: without clipping, the bounding box would have to cover all fixes from Spain to Hesse – an area of about `r format(round(bbox_size_km(bbox_without_clipping)[["area_km2"]], -3), big.mark = ",")` km², `r round(size_ratio)` times larger than the box for Hesse. All downloads would grow accordingly.
+
+```{r}
+#| label: fig-bbox
+#| fig-cap: "Fixes after clipping, the study area (black) and the bounding box used for all downloads (red, dashed)."
+p <- ggplot() +
+  geom_point(data = tracks, aes(location_long, location_lat), size = 0.1,
+             alpha = 0.2, colour = "grey40") +
+  geom_sf(data = st_as_sfc(bbox), fill = NA, colour = "red",
+          linetype = "dashed", linewidth = 0.8) +
+  labs(x = "Longitude", y = "Latitude") +
+  theme_bw()
+if (!is.null(study_area)) {
+  p <- p + geom_sf(data = st_transform(study_area, 4326), fill = NA,
+                   colour = "black", linewidth = 0.6)
+}
+p + coord_sf(crs = 4326)
+```
+
+::: {.callout-important title="Adjust for your data"}
+- `bbox_buffer_km` (default 30 km) should not be smaller than one ERA5 grid cell. A larger buffer only makes the downloads larger.
+- If your animals cross the date line (180° longitude, e.g. in the Pacific), the bounding box would span the whole globe. This case is not covered by the tutorial; split the data into two regions.
+:::
+
+## Result
+
+### Summary of all steps
+
+```{r}
+#| label: tbl-filter-log
+#| tbl-cap: "Number of fixes left after each step of this chapter and removed by it."
+filter_log
+```
+
+### Overview per individual
+
+```{r}
+#| label: tbl-track-summary
+#| tbl-cap: "Tracking data per individual after this chapter."
+summarise_tracks(tracks)
+```
+
+### Saving the result
+
+The data and the bounding box are saved for the next chapters. The bounding box is stored as a GeoPackage (`03_bbox.gpkg`), so you can also open it in a GIS such as QGIS.
+
+```{r}
+#| label: save
+saveRDS(tracks, file_tracks_area)
+message("Saved ", format(nrow(tracks), big.mark = ","), " fixes to ", file_tracks_area)
+save_bbox(bbox, file_bbox)
+```

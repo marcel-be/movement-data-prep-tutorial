@@ -1,0 +1,550 @@
+# 6 Flight height {#sec-flight-height}
+
+This chapter computes the **flight height above ground** of every fix. It first explains why this is harder than it seems, then goes through five steps:
+
+1.  **GPS height:** convert all GPS heights to the same height reference as the terrain model.
+2.  **Barometric height:** correct the height measured by the barometer with the actual weather (ERA5).
+3.  **Calibration:** remove the remaining error of each barometric sensor – with a test run (way A, optional) or by comparison with GPS height (way B).
+4.  **Height above ground:** subtract the ground elevation from a terrain model.
+5.  **Checks:** compare the two calibrations – and see how difficult it is to remove measurement errors.
+
+No fixes are removed in this chapter; only columns are added.
+
+## Why flight height is hard to measure {#sec-flight-height-errors}
+
+Flight height above ground is central for collision-risk questions, but it is one of the most error-prone variables in tracking data. Before correcting and calibrating heights, it helps to know where the errors come from.
+
+### Two sensors, two kinds of error
+
+Most modern tags estimate height in two independent ways: **GPS height** from the satellite signals, and **barometric height** from the air pressure measured by a small sensor in the tag. The two fail in different ways [@schaub2023height]:
+
+|   | GPS height | Barometric height |
+|----|----|----|
+| Main type of error | **noise**: large random scatter, occasional extreme outliers | **bias**: a systematic offset, little scatter |
+| Depends on | satellites, fix frequency, movement of the tag | weather, individual sensor (calibration) |
+| Good for | absolute height on average | relative changes, e.g. climb rates |
+
+: The two height sensors of a tag and their typical errors.
+
+**How large are the errors?** As a rough guide, barometric heights that are not calibrated are typically **off by about 5–20 m**: in field data of 194 tags, the median offset was −5 to −15 m (heights too low) with a mean absolute error of 7–15 m [@schaub2023height]; controlled field trials found errors up to 20 m for both sensors even under good conditions [@peron2020flightheight]. Low-frequency GPS heights scatter much more (mean absolute error 7–30 m depending on the tag model), but are nearly unbiased on average [@schaub2023height].
+
+The type of error matters: *noise* flattens the distribution of flight heights and can strongly inflate the share of positions in the rotor-swept zone, whereas a *bias* of a few metres changes it much less [@schaub2023height].
+
+**Which sensor is used?** Where a barometer is available, this tutorial uses the barometric height for the flight height and the GPS height only where no barometric height exists. In a controlled test with a drone and a laser altimeter, a barometric logger measured height much more accurately (mean error 1.6 m) and followed climbs and descents much better than two GPS tags; the authors therefore recommend pressure-based measurements for studies of flight height [@lato2022altitude]. In this test, however, the reference air pressure was measured on the ground directly before each flight of a few minutes. Over a deployment of months, air pressure changes with the weather, so barometric heights must be corrected with weather data, e.g. from a reanalysis such as ERA5 [@lato2022altitude] – this is what steps 2 and 3 of this chapter do. Field data support the choice as well: barometric errors are mainly a bias, which a calibration can remove (at least partly), whereas GPS errors are mainly noise, which cannot be removed [@schaub2023height].
+
+### GPS is more accurate in bursts
+
+In the usual mode (e.g. one fix every 5 min), the GPS module switches off between fixes. In high-frequency **bursts** (fixes a few seconds apart) it stays on, uses about twice as many satellites and the vertical error drops by about 70 % [@schaub2023height]. Two caveats: GPS height is often still off during the **first 30–60 s** of a burst, and some manufacturers smooth burst data on the tag [@schaub2023height; @peron2020flightheight]. This is why the bursts are kept in chapter 2: they are the best GPS heights for calibrating the barometer.
+
+### Correcting barometric height with the weather
+
+The tag converts pressure into height assuming a *standard atmosphere* (sea-level pressure 1013.25 hPa, 15 °C, temperature decreasing by 0.65 °C per 100 m). The real weather differs every hour: on a high-pressure day, a bird at the same height measures a higher pressure and the tag reports a height that is too low. We therefore reverse the tag's calculation and redo it with the actual sea-level pressure, sea-level temperature and lapse rate from ERA5 at each fix (chapters 4 and 5). If your tag reports the measured pressure itself, this is used directly.
+
+### Calibrating the remaining sensor bias
+
+Even after the weather correction, each sensor keeps an individual offset that has to be estimated and removed. There are two ways, and both have weaknesses:
+
+- **A. Stationary test run:** before deployment, the tags record at a site of known height; the median difference is the device error. *But:* the difference between GPS and barometric height is larger when a tag sits still than in flight [@schaub2023height], and GPS itself is less accurate when stationary [@lato2022altitude]. A correction from a stationary test may therefore not fit flight positions.
+- **B. Comparison with GPS height:** without a test run, the device error is estimated per tag as the median difference between GPS height and corrected barometric height. This works because GPS error is mainly noise, which cancels out in the median. Ideally, only **flight positions** and **burst fixes** (without their first minute) are used. Keep in mind that GPS height in flight is not perfectly unbiased either [@lato2022altitude].
+
+### From height above sea level to height above ground
+
+Flight height above ground = height above sea level − ground elevation from a terrain model. This adds further errors [@peron2020flightheight]:
+
+- **Height references:** GPS heights refer to the WGS84 ellipsoid or to a geoid (EGM96, EGM2008, ...), and the terrain model may use yet another one. Mixing them shifts heights by several metres, so all heights are converted to the reference of the terrain model (here EGM2008).
+- **Horizontal position error:** GPS positions are not exact horizontally either; they are often off by several metres, sometimes by a few tens of metres. The ground elevation is taken from the terrain model at the *recorded* position, not at the place where the bird really is. In flat farmland this hardly matters. On a slope or at the edge of a valley, however, the ground a few tens of metres away can be clearly higher or lower. Example: a kite sits on the ground on a hillside, but its recorded position lies 30 m further uphill, where the ground is 10 m higher – its flight height comes out as −10 m, although nothing is wrong with its height above sea level. In rough terrain, this error alone can place a noticeable share of positions below the ground [@peron2020flightheight].
+- **Terrain model, not surface model:** the terrain model describes the bare ground without trees and buildings. A kite perching in a 25 m tall tree therefore has a "flight height" of about 25 m, although it is not flying. This is one reason why flight heights should be analysed separately for flying and resting positions (chapter 8).
+
+### What not to do
+
+Some cleaning steps look sensible at first sight, but make the results worse [@peron2020flightheight]:
+
+- **Do not delete negative flight heights.** A negative flight height looks like an obvious error, since a bird cannot be below the ground. But consider a bird sitting on the ground: its true height is 0 m, and the measurement errors scatter around this value – roughly half of the measured heights are too high, the other half too low (negative). If only the negative values are deleted, only the errors in *one* direction are removed and the positive errors stay. The remaining heights are then too high on average, birds appear to fly higher than they do, and the share of positions near the ground is underestimated, which also distorts collision-risk estimates. Negative values are therefore kept. Only **physically impossible** values (e.g. several hundred metres below the ground or far above any plausible flight height, typically caused by sensor failures) are set to missing.
+- **Do not filter by DOP values.** Many tags report a *dilution of precision* (DOP, e.g. HDOP or VDOP), which describes how favourably the satellites were arranged in the sky at the time of a fix. A high DOP means that a large error is *more likely*, but it does not tell how large the error of a particular fix actually is. A hard DOP threshold therefore removes many good fixes and still keeps many bad ones, and in a direct test it did not improve height accuracy [@lato2022altitude]. DOP is more useful as information for modelling the error than as a filter. This is also why no DOP threshold is used in chapter 2.
+- **Do not summarise flight height by its mean only.** Collision risk depends on how much time a bird spends at the height of the rotor blades, i.e. on the whole distribution of flight heights. Two birds with the same mean flight height can differ greatly: one flies constantly at medium height, the other alternates between low searching flights and high soaring flights. Report proportions in height bands (e.g. below, within and above the rotor-swept zone) or show the whole distribution.
+- **Do not mix flying and resting positions.** Positions of perching or resting birds (height close to 0, or the height of a tree) make up a large share of the data. Flight heights should be summarised for flight positions only, which are identified in chapter 8.
+
+Measurement errors also make birds appear more vertically mobile than they are. The most complete solution is to model true height and error jointly in a *state-space model* [@rosssmith2016flightheight; @peron2020flightheight]. This is beyond this tutorial, but the corrected heights produced here – including negative values – are a suitable input for such models.
+
+## Setup
+
+```{r}
+#| label: setup
+#| warning: false
+library(dplyr, warn.conflicts = FALSE)
+library(tidyr)
+library(ggplot2)
+
+source("config.R")          # settings
+source("R/utils.R")         # helper functions ...
+load_tutorial_functions()   # ... and all other functions in R/
+
+tracks <- readRDS(file_tracks_derived)   # result of chapter 5
+tags   <- read_tags(file_tags)           # transmitter table
+tags
+```
+
+## Step 1: GPS height and height references {#sec-geoid}
+
+"Height above sea level" sounds unambiguous, but there are several definitions:
+
+- **Ellipsoid:** GPS satellites compute positions relative to a mathematically simple, slightly flattened sphere, the *WGS84 ellipsoid*. Heights above the ellipsoid have nothing to do with the real sea level.
+- **Geoid:** the shape the sea surface would have under the influence of gravity alone, continued below the continents. This is what we usually mean by "sea level". Because gravity varies, the geoid is bumpy; in Hesse it lies about 47–49 m *above* the ellipsoid. The height of the geoid above the ellipsoid is called the **geoid undulation** $N$. Several models of the geoid exist; the most common are **EGM96** and the more detailed **EGM2008**.
+
+A GPS height above the ellipsoid $h$ is converted to a height above the geoid $H$ by
+
+$$
+H = h - N.
+$$
+
+Tags report GPS height in different ways: Ornitela reports height above sea level (probably based on EGM96, but this is not documented), and according to the column names, Anitra and e-obs report height above the ellipsoid (chapter 2). The column name is not always right, so check the result with the plausibility check in step 4 (@sec-height-check). The terrain model used in step 4 refers to EGM2008 [@hengl2020dtm]. All GPS heights are therefore converted to EGM2008, using the information in the transmitter table `tags.csv`:
+
+| `height_reference` | `msl_geoid` | conversion |
+|----|----|----|
+| `ellipsoid` | – | $H = h - N_{EGM2008}$ |
+| `msl` | e.g. `EGM96` | back to the ellipsoid with EGM96, then to EGM2008: $H = H_{96} + N_{EGM96} - N_{EGM2008}$ |
+| `msl` | `EGM2008` | none |
+| `msl` | empty (unknown) | none (with a message) |
+
+: How GPS heights are converted.
+
+The geoid undulation is calculated with the coordinate software PROJ (used by `sf`). PROJ downloads the small part of the geoid model it needs from the internet the first time and keeps it in a cache. You do not have to install or call PROJ yourself: the function `add_gps_height()` does all of this in the background. You only need an internet connection the first time you run it.
+
+```{r}
+#| label: gps-height
+tracks <- add_gps_height(tracks, tags,
+                         target_geoid = target_geoid)   # set in config.R (example: "EGM2008")
+```
+
+In Hesse, EGM96 and EGM2008 differ by only a few decimetres – much less than the measurement error of GPS height. In other regions, especially in mountains, the difference can reach several metres. Converting between the ellipsoid and the geoid, on the other hand, always matters: forgetting it would shift all heights by about 48 m in Hesse.
+
+::: {.callout-important title="Adjust for your data"}
+- Fill in `height_reference` and, for `msl`, `msl_geoid` for every transmitter in `tags.csv`. Check what your manufacturer reports (chapter 2). If the geoid of an `msl` tag is unknown, leave `msl_geoid` empty: the height is then used unchanged.
+- `target_geoid` in `config.R` must be the vertical reference of *your* terrain model (step 4).
+:::
+
+## Step 2: Correcting barometric height with the weather {#sec-baro-correction}
+
+As explained above, the tag converts the measured air pressure into a height with the barometric formula of a standard atmosphere (sea-level pressure $P_0$ = 1013.25 hPa, sea-level temperature $T_0$ = 288.15 K, lapse rate $L$ = −0.0065 K/m). The correction has two parts:
+
+**1. Which pressure did the tag measure?** If the tag reports the pressure itself (`bar_barometric_pressure`, e.g. Anitra), it is used directly. If it only reports a height $h_{tag}$ (e.g. Ornitela), the pressure is back-calculated with the standard atmosphere:
+
+$$
+P = P_0 \left(1 + \frac{L \, h_{tag}}{T_0}\right)^{-\frac{g M}{R L}}
+$$
+
+with gravitational acceleration $g$, molar mass of air $M$ and gas constant $R$.
+
+**2. Height with the actual weather.** The height is recomputed with the actual sea-level pressure $P_0$ (ERA5, chapter 4), sea-level temperature $T_0$ and lapse rate $L$ (chapter 5) at the time and place of the fix:
+
+$$
+h_{baro} = \frac{T_0}{L}\left[\left(\frac{P}{P_0}\right)^{-\frac{R L}{g M}} - 1\right]
+$$
+
+Tags without a barometer (e.g. older e-obs tags) get no barometric height; for them, the flight height is calculated from GPS height only (step 4).
+
+Some tags without a working barometer do not leave the barometer column empty, but fill it with the same value for every fix (we found tags in another red-kite study that reported 0 m for every fix). Such a value is a placeholder, not a measurement: used as a height, it would place the birds far below the ground. Before the correction, `remove_constant_baro()` therefore checks every tag and sets barometer values to missing if a tag reports only one single value:
+
+```{r}
+#| label: constant-baro
+tracks <- remove_constant_baro(tracks)
+```
+
+```{r}
+#| label: baro-correction
+tracks <- correct_barometric_height(tracks,
+                                    standard = baro_standard)   # set in config.R (example: 1013.25 hPa, 288.15 K, -0.0065 K/m)
+```
+
+The effect of the correction is easiest to see in the difference between GPS height and barometric height. Before the correction, this difference follows the weather: on days with high pressure, the tags report heights that are too low, and the difference to the GPS height becomes large. After the correction, the difference hardly depends on the air pressure any more:
+
+```{r}
+#| label: fig-baro-correction
+#| fig-cap: "Daily median difference between GPS height and barometric height of flying birds (ground speed > 2 m/s), before (grey) and after (blue) the correction with ERA5, plotted against the ERA5 sea-level pressure. Each point is one tag on one day. Before the correction, the difference depends strongly on the air pressure."
+daily_long <- tracks |>
+  filter(ground_speed > calib_min_speed_ms) |>
+  mutate(date = as.Date(timestamp)) |>
+  summarise(pressure    = mean(era5_msl) / 100,
+            uncorrected = median(height_gps - bar_barometric_height),
+            corrected   = median(height_gps - height_baro_corrected),
+            n = n(),
+            .by = c(tag_local_identifier, date)) |>
+  filter(n >= 10) |>
+  pivot_longer(c(uncorrected, corrected),
+               names_to = "barometric height", values_to = "difference") |>
+  mutate(`barometric height` = factor(`barometric height`, levels = c("uncorrected", "corrected")))
+ggplot(daily_long, aes(pressure, difference, colour = `barometric height`)) +
+  geom_point(alpha = 0.3, size = 0.8) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  scale_colour_manual(values = c(uncorrected = "grey50", corrected = "steelblue")) +
+  labs(x = "Sea-level pressure (hPa, ERA5)", y = "GPS height − barometric height (m)") +
+  theme_bw()
+```
+
+::: {.callout-important title="Adjust for your data"}
+`baro_standard` in `config.R` contains the standard atmosphere that the tags use internally. The values given are the international standard; if your manufacturer uses different values, enter them there. If your tags deliver the measured pressure, these values are not needed.
+:::
+
+## Step 3: Calibrating the barometric sensors {#sec-calibration}
+
+After the weather correction, every pressure sensor still has its own offset (device error). It is estimated per tag and added to the corrected barometric height. As explained in @sec-flight-height-errors, there are two ways:
+
+- **Way A** uses a stationary test run before deployment. It is **optional**.
+- **Way B** needs nothing but the tracking data. It is always calculated, and it is the simple route if no test run is available.
+
+### Way A: stationary test run (optional) {#sec-calibration-a}
+
+::: {.callout-note title="Optional step"}
+If you have no test run, or do not want to use it, set `use_test_run <- FALSE` in `config.R`. This step is then skipped and way B is used for all tags. Nothing else has to be changed.
+:::
+
+In a test run, the tags record at a fixed place for one or two days before they are deployed. The test file of the example (the three red-kite tags) was already annotated with the same ERA5 variables as in chapter 4 and uses the same column names as the tracking data. The test data then go through the same steps as the tracking data: lapse rate (chapter 5), GPS height (step 1) and barometric correction (step 2).
+
+The device error is the median difference between the **reference height** of the test site and the corrected barometric height. The exact height of the test site was not measured, so the reference is the **median GPS height** of all tags tested together (a *test session*). With thousands of fixes, the random GPS errors largely cancel out in the median.
+
+```{r}
+#| label: calibration-a
+if (use_test_run) {
+  test <- read_calibration_test(file_calibration_test)   # set in config.R
+
+  # >>> ADJUST:
+  # Tags tested together at the same place form one test session.
+  # In the example, tags tag_1 and tag_2 were tested together in 2017 and
+  # tag_3 alone in 2019. Without a test_session column, every tag is its
+  # own session.
+  # If you know the height of the test site (m above the target geoid), add it
+  # as a column instead, e.g. test <- mutate(test, reference_height = 356.4)
+  test <- mutate(test, test_session = format(timestamp, "%Y"))
+
+  test <- add_lapse_rate(test, fallback = lapse_rate_fallback)   # chapter 5
+  test <- add_gps_height(test, tags, target_geoid = target_geoid)
+  test <- correct_barometric_height(test, standard = baro_standard)
+  calib_A <- calibrate_test_run(test)
+  calib_A
+} else {
+  calib_A <- NULL
+}
+```
+
+::: {.callout-important title="Adjust for your data"}
+- Your test file must contain timestamp, tag, coordinates, barometric height (or pressure), GPS height and the ERA5 values at the test site, with the **same column names as the tracking data** (`timestamp`, `tag_local_identifier`, `location_long`, `location_lat`, `height_above_msl` or `height_above_ellipsoid`, `bar_barometric_height` or `bar_barometric_pressure`, `era5_msl`, `era5_t2m`, `era5_t_900`, `era5_z_surface`, `era5_z_900`). The easiest way: run the test data through chapters 2 and 4 like the tracking data.
+- If you already know the device error of a tag (e.g. from the manufacturer or an earlier analysis), enter it in the column `device_error` of `tags.csv`. It is then used as way A for this tag.
+:::
+
+### Way B: comparison with GPS height {#sec-calibration-b}
+
+Way B estimates the device error from the tracking data themselves: it is the median of (GPS height − corrected barometric height) of each tag. Following @schaub2023height, only fixes **in flight** are used, because the difference between the two sensors changes when the bird sits. The activity states of chapter 8 are not yet known at this point, so a fix counts as "in flight" if its ground speed is above `calib_min_speed_ms` (2 m/s).
+
+If the tag recorded **bursts** (fixes a few seconds apart), only burst fixes are used, because their GPS heights are much more precise. First, the bursts are identified:
+
+```{r}
+#| label: bursts
+tracks <- mark_bursts(tracks, max_lag_s = burst_max_lag_s)   # set in config.R (example: 10 s)
+```
+
+At the start of a burst, the GPS module has just been switched on and its height is still settling. How long this takes can be checked in the data. The figure shows how far the difference between GPS and barometric height deviates from its value at the end of the same burst; the barometer follows real height changes of the bird, so the deviation mainly shows the GPS error.
+
+```{r}
+#| label: fig-burst-settling
+#| fig-cap: "Settling of GPS height at the start of a burst: median absolute deviation of (GPS − barometric height) from its median in the last 15 s of the same burst, in 5-s steps."
+settle <- tracks |>
+  filter(!is.na(burst_id)) |>
+  mutate(diff = height_gps - height_baro_corrected) |>
+  mutate(diff_end = median(diff[burst_time_s >= max(burst_time_s) - 15]), .by = burst_id) |>
+  filter(burst_time_s < 60) |>
+  mutate(second = 5 * floor(burst_time_s / 5)) |>
+  summarise(deviation = median(abs(diff - diff_end)), .by = second)
+ggplot(settle, aes(second + 2.5, deviation)) +
+  geom_col(fill = "steelblue", width = 4.5) +
+  geom_vline(xintercept = burst_skip_s, linetype = "dashed") +
+  labs(x = "Seconds since the start of the burst",
+       y = "Deviation from the end of the burst (m)",
+       caption = "Dashed line: burst_skip_s (fixes before it are not used)") +
+  theme_bw()
+```
+
+The deviation is largest in the first seconds and decreases steadily over the whole burst. Part of the decrease towards the end is an artefact of the method (the end of the burst is the reference, so the deviation must approach zero there), but the figure shows that the GPS height is still settling well beyond the first seconds.
+
+The bursts of the example tags last only about one minute. Skipping the first full minute, as suggested by @schaub2023height for longer bursts, would leave nothing. `burst_skip_s` is therefore set to 30 s – a **compromise**: by then, the deviation has roughly halved, and half of the burst fixes remain for the calibration. If a tag has fewer than `calib_min_fixes` burst fixes in flight, all its flight fixes are used instead.
+
+```{r}
+#| label: calibration-b
+calib_B <- calibrate_from_gps(tracks,
+                              min_speed_ms = calib_min_speed_ms,   # set in config.R (example: 2 m/s)
+                              burst_skip_s = burst_skip_s,         # set in config.R (example: 30 s)
+                              min_fixes    = calib_min_fixes)      # set in config.R (example: 100)
+calib_B
+```
+
+::: {.callout-important title="Adjust for your data"}
+- `calib_min_speed_ms`: ground speed above which a fix counts as flight. 2 m/s works for soaring raptors; adjust it for your species.
+- `burst_max_lag_s`, `burst_skip_s`: depend on how your tags record bursts. Check @fig-burst-settling with your data; longer bursts allow a longer `burst_skip_s` (e.g. 60 s).
+- `calib_min_fixes`: minimum number of burst fixes for a reliable median.
+:::
+
+### Choosing the calibration {#sec-calibration-choice}
+
+`calibration_method` in `config.R` decides which device error is used: `"auto"` takes way A where a test run exists and way B otherwise; `"A"` and `"B"` force one way for all tags.
+
+```{r}
+#| label: calibration-choice
+device_errors <- choose_device_error(tags, calib_A, calib_B,
+                                     method = calibration_method)   # set in config.R (example: "auto")
+select(device_errors, tag_local_identifier, device_error_A, device_error_B, fixes_B,
+       device_error, calibration)
+tracks <- apply_calibration(tracks, device_errors)
+```
+
+The device error is added to the corrected barometric height; a positive value means that the sensor measured too low. In the example, the two ways do not even agree on the direction of the error for two of the three tags, and they differ by up to about 20 m. Which one is closer to the truth is examined in step 5.
+
+## Step 4: Flight height above ground {#sec-height-above-ground}
+
+The flight height above ground is the height above sea level minus the elevation of the ground below the bird. The ground elevation is read from a **digital terrain model** (DTM). The example uses the DTM of @hengl2020dtm (30 m resolution, vertical reference EGM2008), cropped to Hesse. The value at each fix is interpolated between the four nearest cells of the terrain model (bilinear interpolation).
+
+```{r}
+#| label: ground-height
+tracks <- add_ground_height(tracks, dtm_file = file_dtm)   # set in config.R (example: Hengl et al. 2020)
+tracks <- add_flight_height(tracks)
+```
+
+Three flight heights are calculated:
+
+- `flight_height_baro`: from the corrected and calibrated barometric height,
+- `flight_height_gps`: from the GPS height,
+- `flight_height`: the barometric flight height where available (it has less noise), otherwise the GPS flight height (e.g. tags without barometer). `flight_height_source` tells which one was used.
+
+```{r}
+#| label: fig-flight-height
+#| fig-cap: "Distribution of the flight height above ground of fixes with ground speed above and below 2 m/s, between −100 and 500 m."
+ggplot(filter(tracks, !is.na(flight_height)),
+       aes(flight_height, fill = ground_speed > calib_min_speed_ms)) +
+  geom_histogram(binwidth = 10, position = "identity", alpha = 0.6) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  coord_cartesian(xlim = c(-100, 500)) +
+  scale_fill_manual(values = c(`FALSE` = "grey50", `TRUE` = "steelblue"),
+                    labels = c(`FALSE` = "up to 2 m/s (mostly resting)", `TRUE` = "above 2 m/s (flying)")) +
+  labs(x = "Flight height above ground (m)", y = "Number of fixes", fill = "Ground speed") +
+  theme_bw()
+```
+
+::: {.callout-important title="Adjust for your data"}
+- **Terrain model:** the DTM of @hengl2020dtm covers **Europe only**. You can use any other elevation model instead (e.g. a more detailed model from your regional survey office, or Copernicus GLO-30, available with a free OpenTopography account, chapter 1), as long as it is a raster file that `terra` can read (e.g. GeoTIFF) with heights in metres; any coordinate reference system works. Check its **vertical reference** (EGM96, EGM2008 or ellipsoid) and set `target_geoid` accordingly. Enter the file in `file_dtm` in `config.R`.
+- **Surface model instead of terrain model:** a digital *surface* model (DSM) contains the tops of trees and buildings. With a DSM, `flight_height` is the height above the vegetation or roofs, not above the ground. This can be useful (e.g. for collision risk above forest), but it is a different quantity: say clearly which model you used.
+- The terrain model must cover all fixes; fixes outside get no flight height (the function reports how many).
+:::
+
+### Plausibility check: do the height references fit? {#sec-height-check}
+
+A wrong entry in `tags.csv` or a wrongly labelled column shifts all heights of a tag by the geoid undulation $N$ (about 48 m in Hesse) – large enough to matter, but small enough to go unnoticed among the noisy heights of flying birds. Such mix-ups do happen: in another red-kite study we found tags whose "height above ellipsoid" was in fact a height above sea level.
+
+A simple check uses **resting birds**: a bird that does not move sits on the ground, on a tree or on a building, so the median height above ground of its resting fixes should lie roughly between 0 m and the height of the vegetation (for red kites up to about 30 m). The check is done per tag. If your study contains several tag types, look whether all tags of one type are shifted in the same way. The barometer is used without calibration, because way B aligns it with the GPS height and would hide a wrong GPS reference.
+
+```{r}
+#| label: tbl-height-check
+#| tbl-cap: "Median height above ground (m) of resting fixes (ground speed < 0.3 m/s) per tag: GPS and barometer (weather-corrected, not calibrated). geoid_N = geoid undulation (m); hint = possible mix-up of the height reference."
+height_check <- check_height_reference(tracks, tags, max_speed_ms = 0.3,
+                                       target_geoid = target_geoid)   # set in config.R (example: "EGM2008")
+height_check
+```
+
+```{r}
+#| label: fig-height-check
+#| fig-cap: "Height above ground of resting fixes (ground speed < 0.3 m/s) per tag. Grey band: plausible range for resting red kites (0–30 m). Dashed lines: where the heights would lie if ellipsoid and sea level were mixed up (± geoid undulation N). Boxes = 25–75 %, line = median."
+#| fig-height: 4
+resting_long <- tracks |>
+  filter(!is.na(ground_speed), ground_speed < 0.3) |>
+  transmute(tag = tag_local_identifier,
+            GPS = height_gps - height_ground,
+            `barometer (not calibrated)` = height_baro_corrected - height_ground) |>
+  pivot_longer(-tag, names_to = "sensor", values_to = "height") |>
+  filter(!is.na(height)) |>
+  mutate(sensor = factor(sensor, levels = c("GPS", "barometer (not calibrated)"))) |>
+  left_join(rename(select(tags, tag_local_identifier, height_reference), tag = tag_local_identifier),
+            by = "tag")
+N <- median(height_check$geoid_N)
+ggplot(resting_long, aes(tag, height, fill = height_reference)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 0, ymax = 30, fill = "grey85") +
+  geom_hline(yintercept = c(-N, N), linetype = "dashed", colour = "grey40") +
+  geom_boxplot(outlier.shape = NA, width = 0.5) +
+  coord_cartesian(ylim = c(-80, 100)) +
+  facet_wrap(~ sensor) +
+  labs(x = "Tag", y = "Height above ground (m)", fill = "height_reference\n(tags.csv)") +
+  theme_bw()
+```
+
+In the example, all three tags rest at plausible heights with both sensors, so the references in `tags.csv` fit. If a tag lies about $N$ below the ground (or about $N$ above the plausible range) with GPS but not with the barometer, its GPS height reference is probably wrong: change `height_reference` of this tag in `tags.csv` and run the chapter again. This also works if the values stand in the column of the other reference: `height_reference` in `tags.csv` always wins. If the barometer is shifted but the GPS is not, the reason is more likely a large device error (step 3).
+
+::: {.callout-important title="Adjust for your data"}
+- Use a speed threshold and a plausible resting height that fit your species (e.g. birds resting on water or cliffs).
+- In rough terrain, the horizontal GPS error and the terrain model can shift single tags by some metres (@sec-flight-height-errors). Look for shifts of about $N$, not for small deviations.
+- A tag without any resting fix (hint "no resting fixes") has no or implausible ground speeds: check whether `ground_speed` is missing or given in another unit (e.g. km/h instead of m/s, @sec-ground-speed-check).
+:::
+
+## Step 5: How good is the calibration? Comparing way A and way B {#sec-calibration-check}
+
+The flight heights above were calculated with the calibration chosen in step 3 (in the example: way A). This section compares both ways. It needs the ground elevation of step 4, which is why it comes at the end. First, the barometric flight height is also calculated with the device error of way B (for comparison only; it is not saved):
+
+```{r}
+#| label: calibration-compare
+err_A <- device_errors$device_error_A[match(tracks$tag_local_identifier, device_errors$tag_local_identifier)]
+err_B <- device_errors$device_error_B[match(tracks$tag_local_identifier, device_errors$tag_local_identifier)]
+compare <- tracks |>
+  transmute(tag_local_identifier, timestamp, ground_speed, sunrise, sunset,
+            height_gps, flight_height_gps,
+            height_baro_A        = height_baro_corrected + err_A,
+            height_baro_B        = height_baro_corrected + err_B,
+            flight_height_baro_A = height_baro_corrected + err_A - height_ground,
+            flight_height_baro_B = height_baro_corrected + err_B - height_ground)
+```
+
+### Check 1: Is the device error constant over time?
+
+A device error is a single number per tag, determined once: in a test run before deployment (way A) or from the bursts of a few weeks (way B, in the example February and March 2018). This only works if the sensor keeps its offset during the whole deployment. Pressure sensors, however, can **drift**: their offset changes slowly over months or years. The reason is usually unknown; possible causes may be, for example, ageing of the sensor or dirt, moisture or feathers covering its opening. A device error measured at one time then fits only that period.
+
+The figure shows, for every month, the median difference between GPS height and calibrated barometric height of flying birds. If a calibration fits the flight positions, the lines lie close to the dashed zero line. If the sensor does not drift, they are flat.
+
+```{r}
+#| label: fig-drift
+#| fig-cap: "Monthly median difference between GPS height and calibrated barometric height of flying birds (ground speed > 2 m/s), with the device error of way A (left) and way B (right). Only months with at least 30 fixes."
+#| fig-height: 4
+drift <- compare |>
+  filter(ground_speed > calib_min_speed_ms) |>
+  mutate(month = as.Date(format(timestamp, "%Y-%m-01"))) |>
+  summarise(`way A` = median(height_gps - height_baro_A),
+            `way B` = median(height_gps - height_baro_B),
+            n = n(),
+            .by = c(tag_local_identifier, month)) |>
+  filter(n >= 30) |>
+  pivot_longer(c(`way A`, `way B`), names_to = "calibration", values_to = "difference")
+ggplot(drift, aes(month, difference, colour = tag_local_identifier)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_line() + geom_point(size = 1) +
+  facet_wrap(~calibration) +
+  labs(x = NULL, y = "GPS − calibrated barometric height (m)", colour = "Tag") +
+  theme_bw()
+```
+
+What the example shows:
+
+- **Way A:** in flight, the barometric heights of tags `tag_1` and `tag_2` lie about 20–40 m *above* the GPS heights during the whole deployment. Their test run took place in 2017, a year before deployment, with the tags lying still.
+- **Way B:** the lines start close to zero in early 2018 – the weeks whose bursts were used for the calibration – but move away to about −10 to −25 m later.
+- **Both ways** show the same downward trend of about 15 m between 2018 and 2020 for these two tags. This looks like a drift of the pressure sensors. Strictly speaking, the figure only shows that the *difference* between the two sensors changes; it cannot tell which of them changed.
+
+A single device error per tag cannot remove a drift. Depending on the calibration and the period, the barometric heights of the same bird therefore deviate from its GPS heights by anything between 0 and 40 m.
+
+In flight, way B lies closer to the GPS heights than way A in every month. This is partly expected by construction: way B *is* the median difference between GPS and barometric height of flying birds, so in the weeks used for the calibration it must be close to zero (for `tag_3`, which had no bursts, it was calculated from all its flight fixes and is therefore zero overall). Check 1 alone can therefore not show that way B is more correct; it only shows that way B makes the barometer agree with the GPS. Whether the GPS heights of flying birds are themselves unbiased is unknown – @lato2022altitude found that a GPS tag of the same manufacturer overestimated the height of a moving device by several metres. Check 2 is more independent.
+
+### Check 2: Are resting birds at a plausible height?
+
+Check 1 compares two sensors that both have errors. A check that is independent of both sensors uses **biological knowledge**: at night, red kites roost in trees. The flight height of birds resting at night should therefore lie roughly between 0 m and the height of the trees (up to about 30 m).
+
+```{r}
+#| label: tbl-resting
+#| tbl-cap: "Median flight height (m above ground) of birds resting at night (ground speed < 0.3 m/s, between sunset and sunrise) and of flying birds (ground speed > 2 m/s), with the barometer calibrated by way A or way B, and with GPS."
+compare |>
+  mutate(activity = case_when(
+    ground_speed > calib_min_speed_ms ~ "flying",
+    ground_speed < 0.3 & (timestamp < sunrise | timestamp > sunset) ~ "resting at night"
+  )) |>
+  filter(!is.na(activity)) |>
+  rename(tag = tag_local_identifier) |>
+  summarise(fixes           = n(),
+            `barometer (A)` = round(median(flight_height_baro_A, na.rm = TRUE)),
+            `barometer (B)` = round(median(flight_height_baro_B, na.rm = TRUE)),
+            GPS             = round(median(flight_height_gps, na.rm = TRUE)),
+            .by = c(tag, activity)) |>
+  arrange(activity, tag)
+```
+
+For tags `tag_1` and `tag_2`, way B and GPS give plausible roosting heights (about 15–20 m), whereas way A places the roosting birds about 10–20 m higher. This fits the drift seen in check 1: the test run of these two tags took place in 2017, before the deployment. For `tag_3`, all three give plausible heights (about 12–19 m). The check is helpful, but not proof: the roost site itself (e.g. on a slope, where the horizontal GPS error matters, @sec-flight-height-errors) or the terrain model can also shift the heights of resting birds.
+
+In the example, both checks therefore favour **way B**: it fits the GPS heights of flying birds better, and, independently of that, it places roosting birds at plausible heights. The most likely reason is that the test runs of way A took place one year before the deployment, and the sensors drifted in the meantime. This is a result for these three tags, not a general rule: with a test run shortly before deployment and a stable sensor, way A may be the better choice.
+
+### What does this mean?
+
+::: {.callout-warning title="Removing measurement errors from flight heights is difficult"}
+The comparison shows how much the result depends on the calibration. Both ways are based on reasonable assumptions, yet they differ by up to 20 m, and with a drifting sensor no single correction fits the whole deployment. In the example, the checks favour way B, but they cannot prove that it is correct – and it is an open research question which approach is best. Possibly the errors of flight height can never be removed completely.
+
+The flight heights of this chapter are therefore **approximations**: after correction and calibration, errors of about 10–40 m can remain. They are suitable for comparing flight heights between conditions (e.g. time of day, wind speed, land cover) and for separating flying from resting birds (chapter 8), but they should not be read as exact heights of single fixes. Models that account for the remaining errors are introduced in the next section (@sec-state-space-height).
+
+Is it circular reasoning to use flying birds for the calibration and the calibrated flight height later to classify flight (chapter 8)? No: way B selects flying birds by their **ground speed** (\> 2 m/s), not by the classification of chapter 8. Moreover, the calibration adds the same constant to all heights of a tag. As the model of chapter 8 is fitted for every individual separately, such a constant shifts the heights of both behaviours equally and hardly changes which fixes are classified as flying.
+
+For your own analyses:
+
+- Know what each step does and which assumptions it makes; **report** which calibration you used.
+- Run the checks of this section with your data (drift, resting birds).
+- If your conclusions depend on absolute flight heights (e.g. the share of fixes in the rotor-swept zone), repeat the analysis with both calibrations (`calibration_method <- "A"` and `"B"`) to see how sensitive the result is.
+:::
+
+### Going further: state-space models {#sec-state-space-height}
+
+The corrections in this chapter reduce, but do not remove, the errors in flight height. The remaining errors **inflate the variance** of flight heights: their distribution looks wider than it really is. This can bias relationships with weather variables and estimates of collision risk, because the share of time in the rotor-swept zone depends strongly on the spread of flight heights.
+
+A more complete approach is a **state-space model**. It treats the true flight height as a hidden process that changes gradually over time, and each recorded height as this true height plus a measurement error. From the time series of recorded heights, the model estimates both parts. Weather and time of day can then act on the true flight height and its variability, and GPS and barometric heights of the same bird can be analysed together in one model [@rosssmith2016flightheight; @peron2017energy; @peron2020flightheight].
+
+Such models are beyond the scope of this tutorial, and they are demanding:
+
+- They need statistical experience and specialised software (e.g. the R packages `crawl`, `ctmm` or `TMB`, or Bayesian methods) [@peron2020flightheight].
+- They need suitable data. The model can only separate the true movement from the measurement error if the error is not much larger than the real changes in height between fixes; otherwise the two cannot be told apart ("weak identifiability"). As rough checks, @peron2020flightheight suggest a median interval between fixes below 1 h (ideally below 30 min), more than 4 fixes per day and less than 50 % negative flight heights. A second sensor helps, but cannot solve this problem completely.
+- Errors of the terrain model and errors caused by the horizontal GPS error (a wrong terrain cell under the bird) affect GPS and barometric flight height in the same way, because both are calculated with the same ground elevation. A model with both sensors cannot separate these shared errors either. It can therefore be useful to model the height above sea level, which is not affected by these two errors, and to take the terrain into account afterwards [@peron2020flightheight].
+
+The data prepared here are a suitable input: negative flight heights are kept (@sec-extreme-heights), and GPS and barometric heights are kept in separate columns for every fix (`height_gps`, `height_baro`, `flight_height_gps`, `flight_height_baro`). The dilution-of-precision values of the tags (`gps_hdop`) are kept as well; they can help to describe the size of the GPS error in such a model [@peron2020flightheight].
+
+The term *state-space model* is also used for behavioural models such as the hidden Markov model of chapter 8. There, the hidden state is a behaviour (resting or flying); here, it is the true flight height, and the goal is to correct measurement errors, not to classify behaviour [@peron2020flightheight].
+
+## Extreme values {#sec-extreme-heights}
+
+As explained in @sec-flight-height-errors, negative flight heights are **kept**. Some values, however, are so extreme that they can hardly be explained by normal measurement error. The table counts how many flight heights lie outside the limits set in the chunk (example: below −200 m or above 1000 m). Nothing is removed – you decide whether such values should be excluded from your analysis.
+
+```{r}
+#| label: tbl-extremes
+#| tbl-cap: "Number and percentage of flight heights below and above the limits (example: −200 and 1000 m)."
+# >>> ADJUST:
+# Limits (m above ground) for the overview of extreme flight heights.
+# Nothing is removed; values outside are only counted.
+# Change them here to try other limits.
+height_check_limits <- c(-200, 1000)
+
+summarise_extreme_heights(tracks, columns = c("flight_height_baro", "flight_height_gps"),
+                          lower = height_check_limits[1], upper = height_check_limits[2])
+```
+
+In the example, GPS flight heights contain many more extreme values than barometric ones – as expected from the large noise of GPS heights. If you decide to exclude extreme values, set them to `NA` rather than deleting the whole fix, because the position itself may still be correct:
+
+``` r
+tracks <- tracks |>
+  mutate(flight_height = if_else(flight_height < -200 | flight_height > 1000,
+                                 NA_real_, flight_height))
+```
+
+::: {.callout-important title="Adjust for your data"}
+`height_check_limits` only changes the limits of the table. Choose limits that are clearly impossible for your species and area.
+:::
+
+## Result
+
+The new columns of this chapter:
+
+| Column | Meaning | Unit |
+|----|----|----|
+| `height_gps` | GPS height above the geoid of the terrain model (`target_geoid`) | m |
+| `baro_pressure_hpa` | air pressure measured by the tag (delivered or back-calculated) | hPa |
+| `baro_source` | origin of the pressure: `pressure`, `height` or `NA` (no barometer) | – |
+| `height_baro_corrected` | barometric height corrected with ERA5 weather | m a.s.l. |
+| `height_baro` | barometric height, corrected and calibrated | m a.s.l. |
+| `burst_id`, `burst_n`, `burst_time_s` | burst of the fix, number of fixes in it, seconds since its start | – |
+| `height_ground` | ground elevation from the terrain model | m a.s.l. |
+| `flight_height_baro`, `flight_height_gps` | flight height above ground from barometer / GPS | m |
+| `flight_height` | flight height above ground (barometer, else GPS) | m |
+| `flight_height_source` | `barometer` or `gps` | – |
+
+: Columns added in this chapter.
+
+The device errors are also saved as a table (`06_device_errors.csv`), so that you can report them.
+
+```{r}
+#| label: save
+saveRDS(tracks, file_tracks_height)
+write.csv(device_errors, file.path(dir_processed, "06_device_errors.csv"), row.names = FALSE)
+message("Saved ", format(nrow(tracks), big.mark = ","), " fixes to ", file_tracks_height)
+```

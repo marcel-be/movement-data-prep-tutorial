@@ -1,0 +1,271 @@
+# 9 Study-specific filters and export {#sec-filters-export}
+
+The previous chapters prepared the data in a way that is useful for almost any study: errors removed, weather, flight height, land cover and flight activity added. Which fixes are finally analysed, however, depends on the **research question**. A study of collision risk at wind turbines may only look at adult birds in the breeding season; a study of migration needs exactly the fixes that chapter 3 removed. This chapter therefore shows **examples** of study-specific steps, using the selection of the red-kite study, and then exports the final data set:
+
+1.  **Add information on the individuals** (sex, age) and derive the age class in every year.
+2.  **Assign phases of the year** (e.g. breeding phases).
+3.  **Select fixes** with one study-specific condition.
+4.  **Remove animal-years** that were tracked for too short a time.
+5.  **Mark the time series** for statistical models.
+6.  **Export** the data as CSV and RDS, with a description of every column.
+
+::: {.callout-note title="Optional steps"}
+All selection steps of this chapter are optional and only examples. Each can be switched off in `config.R` (`study_filter <- NULL`, `min_tracking_days <- NULL`). Adding columns (sex, age class, phase, time series) never removes data.
+:::
+
+```{r}
+#| label: setup
+#| warning: false
+library(dplyr, warn.conflicts = FALSE)
+library(ggplot2)
+
+source("config.R")          # settings
+source("R/utils.R")         # helper functions ...
+load_tutorial_functions()   # ... and all other functions in R/
+
+tracks <- readRDS(file_tracks_activity)   # result of chapter 8
+```
+
+## Step 1: Information on the individuals
+
+Many questions need information on the animals that the tags cannot measure: sex, age, origin, breeding status. This information is kept in a small table with one row per animal, **`individuals.csv`** in the project folder (like `tags.csv` for the transmitters in chapter 6):
+
+```{r}
+#| label: tbl-individuals
+#| tbl-cap: "Table of individuals of the example (individuals.csv)."
+individuals <- read_individuals(file_individuals)   # set in config.R (example: individuals.csv)
+individuals
+```
+
+| Column | Meaning |
+|----|----|
+| `individual_local_identifier` | animal ID, exactly as in the tracking data (required) |
+| `sex` | `female` or `male` (empty if unknown) |
+| `age_at_tagging` | `adult` or `juvenile` |
+| `year_tagged` | year in which the animal was tagged |
+
+: Columns of `individuals.csv`. Only the first column is required.
+
+```{r}
+#| label: add-individuals
+tracks <- add_individual_info(tracks, individuals)
+```
+
+::: {.callout-important title="Adjust for your data"}
+-   **Fill in `individuals.csv`** with one row per animal. Animals that are missing in the table get `NA` and are listed in a message.
+-   **More columns:** any further column (e.g. `population`, `nest_success`, `body_mass_g`) is simply added to every fix and can be used in the selection below.
+-   **Movebank users:** Movebank stores such information in the *reference data* of a study (e.g. `animal_sex`, `animal_life_stage`). You can download the reference data from the study page in Movebank and copy the columns into `individuals.csv`.
+:::
+
+### Age class in every year
+
+An animal tagged as a juvenile is not a juvenile for ever. `add_age_class()` gives each fix the age class of the animal **in the calendar year of the fix**: animals tagged as adults are adults in every year; animals tagged as juveniles count as juveniles in the year of tagging and the following years, and as adults from `year_tagged + years_until_adult` on. Red kites usually do not breed before an age three years, so the red-kite study counted juveniles as adults from the third year after tagging on (`years_until_adult = 3`).
+
+```{r}
+#| label: age-class
+tracks <- add_age_class(tracks,
+                        years_until_adult = years_until_adult)   # set in config.R (example: 3)
+count(tracks, individual_local_identifier, year, age_class)
+```
+
+All three example birds were tagged as adults, so every fix is `adult`. The step adds the column `year` as well.
+
+## Step 2: Phases of the year
+
+Behaviour changes over the year, and for many questions only certain phases matter. `add_phase()` assigns every fix to a phase of the year. The phases are defined in `config.R` (`year_phases`) by their **first day**; each phase lasts until the next one starts. The example uses the breeding phases of the red-kite study in Hesse, based on published red-kite phenology [e.g. territory occupation (territory defence, nest building, courtship), incubation (egg laying, incubation, hatching), chick rearing (until fledging), the begging-flight phase (fledglings stay near the nest and are still fed by the adults) and post-breeding (the young become independent). The last phase, `non_breeding`, continues over New Year until the next territory occupation:
+
+```{r}
+#| label: phases
+year_phases   # set in config.R
+tracks <- add_phase(tracks,
+                    phases = year_phases,   # set in config.R (see above)
+                    tz     = local_tz)      # set in config.R (example: "CET")
+```
+
+The phases are not just a label: the share of flying fixes (chapter 8) shows how strongly behaviour differs between them. The female (kite_1) hardly flies during incubation, because she sits on the eggs, while the male (kite_2) still flies in about 40 % of his fixes – he hunts for himself and the female:
+
+```{r}
+#| label: fig-phase-activity
+#| fig-cap: "Share of fixes classified as flying (chapter 8) per phase of the year and individual. kite_3 was tagged in May 2020, so she has no fixes before the chick-rearing phase."
+#| fig-height: 3.5
+phase_activity <- tracks |>
+  filter(!is.na(activity)) |>
+  summarise(flying = 100 * mean(activity == "flying"), n = n(),
+            .by = c(individual_local_identifier, sex, phase))
+ggplot(phase_activity, aes(phase, flying, fill = sex)) +
+  geom_col() +
+  facet_wrap(~ individual_local_identifier) +
+  labs(x = NULL, y = "fixes flying (%)") +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1),
+        plot.margin = margin(5, 5, 5, 30))   # room for the rotated labels
+```
+
+::: {.callout-important title="Adjust for your data"}
+-   **Phases of your species and region:** set the first day of every phase in `year_phases` (`config.R`), as `"MM-DD"`. Use any names and as many phases as you need. The last phase continues over New Year until the first phase starts again, so every fix gets a phase.
+-   **Fixed dates are a simplification.** The same dates are used for all animals and years. If you know the real dates of each animal (e.g. start of incubation from nest checks), add them to `individuals.csv` (one column per date; one row per animal and year would need an extra table) and assign the phases from these dates instead.
+-   Dates refer to the **local time** (`local_tz`, chapter 5), so a phase starts at local midnight.
+:::
+
+## Step 3: Selecting the fixes for your study
+
+The actual selection is **one condition** in `config.R`. Only fixes for which the condition is `TRUE` are kept. The example repeats the selection of the red-kite study:
+
+```{r}
+#| label: show-filter
+study_filter   # set in config.R
+```
+
+-   `age_class == "adult"`: adults only (all example birds are adults, so nothing is removed here).
+-   `!(sex == "female" & phase == "incubation")`: no fixes of **incubating females**. As the figure above shows, they hardly move during this phase; their fixes would mainly describe the nest.
+
+```{r}
+#| label: study-filter
+tracks <- apply_study_filter(tracks, study_filter)
+```
+
+::: {.callout-important title="Adjust for your data: writing your own condition"}
+The condition is written in R and put inside `quote()`, so that it is evaluated only in this chapter. Combine parts with `&` (and), `|` (or) and `!` (not). Any column of the data can be used. Some examples:
+
+``` r
+study_filter <- quote(sex == "male")                                # males only
+study_filter <- quote(phase %in% c("incubation", "nestling"))       # two phases
+study_filter <- quote(activity == "flying")                         # flying birds only
+study_filter <- quote(landcover_group == "open_land")               # fixes over open land
+study_filter <- quote(time_since_sunrise_h >= 0 & timestamp < sunset)   # daylight only
+study_filter <- NULL                                                # keep all fixes
+```
+
+**Missing values:** if the condition cannot be evaluated for a fix (e.g. the sex of an animal is unknown), the fix is removed, and their number is reported separately. To keep such fixes, say so explicitly, e.g. `quote(is.na(sex) | sex == "male")`.
+
+**Extreme flight heights:** chapter 6 deliberately removed no flight heights. If your analysis needs it, you can remove extreme values here, e.g. `quote(is.na(flight_height) | (flight_height > -200 & flight_height < 2000))`. Remember that removing only the extremes makes the remaining heights look more precise than they are [@peron2020flightheight].
+:::
+
+## Step 4: Minimum tracking duration
+
+Animals that were tracked for only a few days in a year (e.g. tag failure or death shortly after tagging) add little information, but can distort analyses per animal and year. The table shows how long each animal was tracked in each year **after** the selection above (that is why this step comes after it: an animal-year may become short only through the selection):
+
+```{r}
+#| label: tbl-duration
+#| tbl-cap: "Tracking duration per animal and year (after the study-specific selection). duration_days = days between the first and the last fix; days_with_fixes = number of different days with at least one fix."
+tracking_duration(tracks)
+```
+
+Animal-years with a duration below `min_tracking_days` are removed. The red-kite study used 30 days; in the example, every animal-year is longer, so nothing is removed:
+
+```{r}
+#| label: min-duration
+tracks <- filter_min_duration(tracks,
+                              min_days = min_tracking_days)   # set in config.R (example: 30 days)
+```
+
+::: {.callout-important title="Adjust for your data"}
+Choose `min_tracking_days` for your question, or set it to `NULL` to keep all animal-years. If your tags often have long gaps, the duration between the first and the last fix overestimates the tracking effort; then look at `days_with_fixes` in the table as well.
+:::
+
+## Step 5: Time series for statistical models
+
+Consecutive fixes of one animal are not independent: a bird that flies high at one fix is likely to fly high five minutes later as well (*autocorrelation*). Statistical models can account for this, but they need to know where each **time series** starts. `add_series_start()` treats every animal and calendar year as one time series, as in the red-kite study, and adds two columns:
+
+-   `series_id`: the time series of the fix (`<animal>_<year>`),
+-   `series_start`: `TRUE` for the first fix of each time series.
+
+```{r}
+#| label: series
+tracks <- add_series_start(tracks)
+```
+
+For example, generalised additive models with `mgcv::bam()` take an AR(1) correlation structure with the arguments `rho` (strength of the autocorrelation) and `AR.start = series_start`; with the package `itsadug`, `start_event()` creates the same column.
+
+## Step 6: Export
+
+### What happened to the data?
+
+Before exporting, a look back: the table shows how many fixes were left after every chapter (only chapters that remove fixes change the number).
+
+```{r}
+#| label: tbl-workflow
+#| tbl-cap: "Number of fixes and individuals after every chapter."
+overview <- workflow_overview(c(
+  "2 Import & cleaning"     = file_tracks_clean,
+  "3 Study area & period"   = file_tracks_area,
+  "4 ERA5"                  = file_tracks_era5,
+  "5 Derived variables"     = file_tracks_derived,
+  "6 Flight height"         = file_tracks_height,
+  "7 Land cover"            = file_tracks_landcover,
+  "8 Flight activity"       = file_tracks_activity
+))
+rbind(overview,
+      data.frame(step = "9 Study-specific filters", file = "(not saved yet)",
+                 fixes = nrow(tracks),
+                 individuals = n_distinct(tracks$individual_local_identifier)))
+```
+
+### Writing the files
+
+`export_tracks()` writes the final data set to the folder `dir_export` (`data/final/`):
+
+-   **`tracks_final.rds`** – for further work in R. It keeps all column types (e.g. times, factors).
+-   **`tracks_final.csv`** – for other programs. Times in UTC are written as `2018-02-23T10:00:00Z` (international standard ISO 8601; the `Z` means UTC), local times as `2018-02-23 11:00:00 CET`.
+-   **`tracks_final_columns.csv`** – a description of every column (unit, chapter, meaning). Keep it together with the data, e.g. when you share or publish them.
+-   **`tracks_final_move2.rds`** – the same data as a *move2 object* (see @sec-move2-input), for further work with the package `move2` [@kranstauber2024move2] or on MoveApps [@koelzsch2022moveapps]. The information on the animals (`individuals.csv`) is stored there once per animal (`move2::mt_track_data()`), not with every fix.
+
+Choose the formats with `export_formats` in `config.R`.
+
+```{r}
+#| label: export
+export_tracks(tracks,
+              dir        = dir_export,       # set in config.R (example: data/final)
+              name       = export_name,      # set in config.R (example: tracks_final)
+              columns    = export_columns,   # set in config.R (example: NULL = all columns)
+              formats    = export_formats,   # set in config.R (example: rds, csv, move2)
+              track_data = individuals)      # information on the animals (step 1)
+```
+
+The description of the columns, e.g. those added in this chapter:
+
+```{r}
+#| label: tbl-columns
+#| tbl-cap: "Part of the column description (tracks_final_columns.csv): the columns added in chapter 9."
+dictionary <- column_dictionary(tracks)
+dictionary[dictionary$chapter == "9", ]
+```
+
+::: {.callout-important title="Adjust for your data"}
+-   **Columns:** the export contains all columns by default (`export_columns <- NULL`). To export only some, list them in `export_columns` in `config.R`. Columns from your own data or from `individuals.csv` that this tutorial does not know get an empty description in `tracks_final_columns.csv`; fill it in by hand.
+-   **Large data:** the CSV file can become large (the example: about 150 MB, the RDS file about 40 MB). For R, the RDS file is smaller and faster.
+:::
+
+### Optional: a second data set without bursts
+
+The data still contain the bursts (fixes seconds apart, chapter 2), which were needed for the calibration in chapter 6. Analyses that treat every fix equally would give the burst periods far too much weight. With `export_min_time_lag_s` (`config.R`), a second data set is written in which consecutive fixes are at least this many seconds apart (`thin_bursts()`, chapter 2):
+
+```{r}
+#| label: export-thinned
+if (!is.null(export_min_time_lag_s)) {
+  tracks_thinned <- thin_bursts(tracks,
+                                min_time_lag_s = export_min_time_lag_s)   # set in config.R (example: 58 s)
+  export_tracks(tracks_thinned,
+                dir        = dir_export,
+                name       = paste0(export_name, "_thinned"),
+                columns    = export_columns,
+                formats    = export_formats,
+                track_data = individuals)
+}
+```
+
+In the example, only about 6 % of the fixes in Hesse are removed (most bursts were recorded outside Hesse; in the complete data of chapter 2 it was 37 %). Both data sets contain all columns, including the flight activity of every fix. Choose the one that fits your analysis: with bursts for questions about fine-scale movement, without bursts for analyses that need roughly regular intervals or equal weights.
+
+## Result
+
+| Column | Meaning |
+|----|----|
+| `sex`, `age_at_tagging`, `year_tagged` | from `individuals.csv` (plus any other column of that table) |
+| `year` | calendar year of the fix (UTC) |
+| `age_class` | age class of the animal in the year of the fix |
+| `phase` | phase of the year (`year_phases`) |
+| `series_id`, `series_start` | time series (animal × year) and its first fix |
+
+: Columns added in this chapter.
+
+The final data set is ready for statistical analysis. Before you start, remember the main limitations described in the chapters: the weather is interpolated from a coarse grid (chapter 4), flight heights carry errors of several metres to tens of metres (chapter 6), and land cover and flight activity are estimates (chapters 7 and 8).

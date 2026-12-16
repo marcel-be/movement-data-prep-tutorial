@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>8 Flight activity (hidden Markov model) – Preparing GPS tracking data for movement analyses</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./09-filters-export.html" rel="next">
+<link href="./07-land-cover.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-174fd6913be23cc9900c0b0ca550f0a9.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./08-flight-activity.html"><span class="chapter-title">8 Flight activity (hidden Markov model)</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Preparing GPS tracking data for movement analyses</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/marcel-be/movement-data-prep-tutorial" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Welcome</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">0 Introduction</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-setup.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1 Setup</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-import-cleaning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2 Import and cleaning</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-study-area.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3 Study area and period (optional)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-era5.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4 Weather data from ERA5</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-derived-variables.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5 Derived weather and time variables</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-flight-height.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6 Flight height</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-land-cover.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7 Land cover</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-flight-activity.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">8 Flight activity (hidden Markov model)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-filters-export.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">9 Study-specific filters and export</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#what-is-a-hidden-markov-model" id="toc-what-is-a-hidden-markov-model" class="nav-link active" data-scroll-target="#what-is-a-hidden-markov-model">What is a hidden Markov model?</a>
+  <ul class="collapse">
+  <li><a href="#sec-behaviour-approaches" id="toc-sec-behaviour-approaches" class="nav-link" data-scroll-target="#sec-behaviour-approaches">Other approaches</a></li>
+  </ul></li>
+  <li><a href="#sec-hmm-data" id="toc-sec-hmm-data" class="nav-link" data-scroll-target="#sec-hmm-data">Step 1: Preparing the data</a>
+  <ul class="collapse">
+  <li><a href="#acceleration-magnitude-optional" id="toc-acceleration-magnitude-optional" class="nav-link" data-scroll-target="#acceleration-magnitude-optional">Acceleration magnitude (optional)</a></li>
+  <li><a href="#sec-hmm-intervals" id="toc-sec-hmm-intervals" class="nav-link" data-scroll-target="#sec-hmm-intervals">Regular time intervals</a></li>
+  </ul></li>
+  <li><a href="#sec-hmm-initial" id="toc-sec-hmm-initial" class="nav-link" data-scroll-target="#sec-hmm-initial">Step 2: Choosing initial values</a></li>
+  <li><a href="#sec-hmm-fit" id="toc-sec-hmm-fit" class="nav-link" data-scroll-target="#sec-hmm-fit">Step 3: Fitting the model</a></li>
+  <li><a href="#sec-hmm-transfer" id="toc-sec-hmm-transfer" class="nav-link" data-scroll-target="#sec-hmm-transfer">Step 4: Back to all fixes</a></li>
+  <li><a href="#sec-hmm-check" id="toc-sec-hmm-check" class="nav-link" data-scroll-target="#sec-hmm-check">Step 5: Checking the result</a></li>
+  <li><a href="#result" id="toc-result" class="nav-link" data-scroll-target="#result">Result</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title"><span id="sec-flight-activity" class="quarto-section-identifier"><span class="chapter-title">8 Flight activity (hidden Markov model)</span></span></h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Many questions need to know <strong>whether a bird was flying or resting</strong> at a fix: flight heights should only be summarised for flying birds (chapter 6), collision risk only exists in flight, and land cover means something different for a perching than for a soaring bird (chapter 7). This chapter classifies every fix as <code>resting</code> or <code>flying</code> with a <strong>hidden Markov model</strong> (HMM):</p>
+<ol type="1">
+<li><strong>Prepare</strong> the data: acceleration magnitude, leave out extra fixes (bursts) so that the intervals are roughly regular.</li>
+<li><strong>Choose initial values</strong> for the model from histograms.</li>
+<li><strong>Fit</strong> one model per individual.</li>
+<li><strong>Transfer</strong> the states back to all fixes, including the bursts.</li>
+<li><strong>Check</strong> the result.</li>
+</ol>
+<p>No fixes are removed in this chapter; only columns are added.</p>
+<section id="what-is-a-hidden-markov-model" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-a-hidden-markov-model">What is a hidden Markov model?</h2>
+<p>Whether a bird flies cannot be measured directly, but it leaves traces in the data: a flying bird is fast and usually high above the ground, a resting bird is slow and close to the ground (or at tree height). A simple rule such as “flying if ground speed &gt; 2 m/s” ignores two things that an HMM takes into account:</p>
+<ul>
+<li><strong>Each behaviour produces a whole range of values.</strong> The HMM describes the values of each variable (<em>data stream</em>) in each behaviour (<em>state</em>) by a probability distribution, e.g.&nbsp;“resting: ground speed mostly 0–1 m/s; flying: around 7 m/s, but sometimes also slow, e.g.&nbsp;while circling in a thermal”.</li>
+<li><strong>Behaviour is persistent.</strong> A bird that flies at one fix is likely to fly five minutes later as well. The HMM estimates how often the bird switches between the states and uses this information: a single slow fix within a long flight is still classified as flying.</li>
+</ul>
+<p>The states are called <em>hidden</em> because they are not observed; the model infers them from the data. For each fix, it gives the <strong>most likely state</strong> (computed with the <em>Viterbi algorithm</em>) and the <strong>probability</strong> of each state. HMMs are widely used to classify behaviour from movement data <span class="citation" data-cites="mcclintock2020hmm conners2021hmm sur2021behaviour">(<a href="references.html#ref-mcclintock2020hmm" role="doc-biblioref">McClintock et al. 2020</a>; <a href="references.html#ref-conners2021hmm" role="doc-biblioref">Conners et al. 2021</a>; <a href="references.html#ref-sur2021behaviour" role="doc-biblioref">Sur et al. 2021</a>)</span>. We use the package <code>momentuHMM</code> <span class="citation" data-cites="mcclintock2018momentuhmm">(<a href="references.html#ref-mcclintock2018momentuhmm" role="doc-biblioref">McClintock and Michelot 2018</a>)</span> with two states and, by default, three data streams:</p>
+<table class="caption-top table">
+<caption>Data streams of the HMM in the example.</caption>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>data stream</th>
+<th>distribution</th>
+<th>why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ground_speed</code></td>
+<td>gamma with zero-mass</td>
+<td>positive values with many exact zeros (resting birds)</td>
+</tr>
+<tr class="even">
+<td><code>flight_height</code></td>
+<td>normal</td>
+<td>can be negative (chapter 6)</td>
+</tr>
+<tr class="odd">
+<td><code>acc_mag</code></td>
+<td>normal</td>
+<td>optional; only if the tags record acceleration</td>
+</tr>
+</tbody>
+</table>
+<section id="sec-behaviour-approaches" class="level3">
+<h3 class="anchored" data-anchor-id="sec-behaviour-approaches">Other approaches</h3>
+<p>An HMM is one of several ways to infer behaviour from tracking data <span class="citation" data-cites="wang2019behaviour">(<a href="references.html#ref-wang2019behaviour" role="doc-biblioref">Wang 2019</a>)</span>:</p>
+<ul>
+<li><strong>Supervised machine learning</strong> (e.g.&nbsp;random forests or support vector machines) learns the behaviours from examples: positions or acceleration data for which the true behaviour is known from observations of the tagged animals (<em>labelled data</em>). One part of these data is used to train the model, another part to test how well it classifies (training and test data). The trained model then classifies all other data. This is the best choice if such observations exist, and it can distinguish many, finely defined behaviours, especially with high-frequency acceleration data <span class="citation" data-cites="resheff2014accelerater wang2019behaviour">(<a href="references.html#ref-resheff2014accelerater" role="doc-biblioref">Resheff et al. 2014</a>; <a href="references.html#ref-wang2019behaviour" role="doc-biblioref">Wang 2019</a>)</span>.</li>
+<li><strong>Unsupervised methods</strong> such as HMMs need no observations: they find groups in the data that differ in their values (e.g.&nbsp;fast and high vs.&nbsp;slow and low), and the user interprets these groups as behaviours. The price is that the states can only be as detailed as the data streams allow – here, flying vs.&nbsp;resting.</li>
+</ul>
+<p>Behavioural observations that are synchronised with the tracking data are rare and hard to collect for many species <span class="citation" data-cites="wang2019behaviour">(<a href="references.html#ref-wang2019behaviour" role="doc-biblioref">Wang 2019</a>)</span>. There are none for the example data, and many users will be in the same situation. The tutorial therefore uses an HMM by default.</p>
+<p>A note on terms: HMMs belong to the wider family of <em>state-space models</em> <span class="citation" data-cites="wang2019behaviour">(<a href="references.html#ref-wang2019behaviour" role="doc-biblioref">Wang 2019</a>)</span>. State-space models are also used for a different purpose: to separate the true position or flight height from measurement error (chapter 6, <a href="06-flight-height.html#sec-state-space-height" class="quarto-xref"><span>Going further: state-space models</span></a>). There, the hidden state is a position or height; here, it is a behaviour. The HMM of this chapter does not correct measurement errors <span class="citation" data-cites="wang2019behaviour peron2020flightheight">(<a href="references.html#ref-wang2019behaviour" role="doc-biblioref">Wang 2019</a>; <a href="references.html#ref-peron2020flightheight" role="doc-biblioref">Péron et al. 2020</a>)</span>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr, <span class="at">warn.conflicts =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"config.R"</span>)          <span class="co"># settings</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/utils.R"</span>)         <span class="co"># helper functions ...</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">load_tutorial_functions</span>()   <span class="co"># ... and all other functions in R/</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(file_tracks_landcover)   <span class="co"># result of chapter 7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="sec-hmm-data" class="level2">
+<h2 class="anchored" data-anchor-id="sec-hmm-data">Step 1: Preparing the data</h2>
+<section id="acceleration-magnitude-optional" class="level3">
+<h3 class="anchored" data-anchor-id="acceleration-magnitude-optional">Acceleration magnitude (optional)</h3>
+<p>Many tags record one acceleration value per axis (x, y, z) with each GPS fix. A single sample is not enough to recognise a behaviour in detail, but its overall size, the <strong>magnitude</strong> <span class="math inline">\(\sqrt{x^2 + y^2 + z^2}\)</span>, is close to 1 g (gravity only) in a resting bird and varies more in flight. It is converted to units of g with a scaling factor (raw units per g), which depends on the tag. The magnitude is only a simple proxy for body movement: the often used <em>dynamic body acceleration</em> (DBA) cannot be calculated from a single sample per axis, because it needs a series of samples to separate gravity from the movement of the body <span class="citation" data-cites="wilson2020acceleration">(<a href="references.html#ref-wilson2020acceleration" role="doc-biblioref">Wilson et al. 2020</a>)</span>. If your tags record short series of many acceleration samples (e.g.&nbsp;several seconds at 10–20 Hz), much more detailed behaviours such as flapping, soaring or feeding can be distinguished with supervised machine learning, provided that behavioural observations are available for training <span class="citation" data-cites="resheff2014accelerater">(<a href="references.html#ref-resheff2014accelerater" role="doc-biblioref">Resheff et al. 2014</a>)</span>. This is not covered in this tutorial.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># &gt;&gt;&gt; ADJUST:</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Raw acceleration units per g (gravity) of your tags.</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Ornitela: about 1000. Ask your manufacturer for other tags.</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>acc_scale <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_acc_magnitude</span>(tracks, <span class="at">scale =</span> acc_scale)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>acc_mag added: median 1.04 g, 0 fixes without acceleration (NA).</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Optional data stream">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Optional data stream
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If your tags do not record acceleration, <code>acc_mag</code> is not calculated, and the model simply uses the other two variables. Nothing has to be changed.</p>
+</div>
+</div>
+</section>
+<section id="sec-hmm-intervals" class="level3">
+<h3 class="anchored" data-anchor-id="sec-hmm-intervals">Regular time intervals</h3>
+<p>An HMM describes how likely the bird is to switch its behaviour <strong>from one fix to the next</strong>. This only makes sense if the time between fixes is roughly the same everywhere. The data from chapter 2 still contain the <strong>bursts</strong> (fixes a few seconds apart, kept for the height calibration in chapter 6): within a burst, the bird hardly has time to change its behaviour, and the model would mix up “per 5 minutes” and “per few seconds”.</p>
+<p>For the model, the fixes are therefore <strong>thinned</strong> to at least <code>hmm_min_time_lag_s</code> apart (with <code>thin_bursts()</code> from chapter 2). This is only a working copy: afterwards, the states are transferred back to <em>all</em> fixes (step 4), so the bursts remain in the data. (If you do not need the bursts for your own analyses at all, you can still remove them from the final data with <code>thin_bursts()</code>.)</p>
+<p>Very extreme values (e.g.&nbsp;GPS heights several kilometres off) can make the model fail: they are so unlikely in both states that the calculation breaks down. Such values are therefore set to NA in the working copy (<code>value_limits</code>); these fixes still get a state from the other variables, and the data themselves stay unchanged.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># &gt;&gt;&gt; ADJUST:</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Plausible range of each variable for the model (here flight height in m).</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Values outside are set to NA in the model copy only. Choose a wide range for your species.</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>hmm_value_limits <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">flight_height =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">500</span>, <span class="dv">3000</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>hmm_data <span class="ot">&lt;-</span> <span class="fu">prepare_hmm_data</span>(tracks,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>                             <span class="at">min_time_lag_s =</span> hmm_min_time_lag_s,   <span class="co"># set in config.R (example: 240 s)</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                             <span class="at">max_gap_s      =</span> hmm_max_gap_s,        <span class="co"># set in config.R (example: NULL = no splitting)</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>                             <span class="at">value_limits   =</span> hmm_value_limits)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Thin bursts:                         11,991 rows removed ( 7.21 %), 154,287 rows left</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>flight_height: 0 values outside -500 to 3000 set to NA for the model.</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Time between fixes used for the HMM: median 5 min; 84 % of intervals within 1 min of the median.</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>hmm_data <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(hmm_dt_s)) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">interval =</span> <span class="fu">cut</span>(hmm_dt_s <span class="sc">/</span> <span class="dv">60</span>, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">6</span>, <span class="dv">15</span>, <span class="dv">60</span>, <span class="dv">360</span>, <span class="cn">Inf</span>),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>                       <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"&lt; 4 min"</span>, <span class="st">"4–6 min"</span>, <span class="st">"6–15 min"</span>, <span class="st">"15–60 min"</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>                                  <span class="st">"1–6 h"</span>, <span class="st">"&gt; 6 h"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">percent =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> n <span class="sc">/</span> <span class="fu">sum</span>(n), <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-intervals" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-intervals-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Time between consecutive fixes used for the HMM.
+</figcaption>
+<div aria-describedby="tbl-intervals-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">interval</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">percent</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">&lt; 4 min</td>
+<td style="text-align: right;">107</td>
+<td style="text-align: right;">0.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4–6 min</td>
+<td style="text-align: right;">130287</td>
+<td style="text-align: right;">84.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">6–15 min</td>
+<td style="text-align: right;">4374</td>
+<td style="text-align: right;">2.8</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">15–60 min</td>
+<td style="text-align: right;">16222</td>
+<td style="text-align: right;">10.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1–6 h</td>
+<td style="text-align: right;">1774</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">&gt; 6 h</td>
+<td style="text-align: right;">1520</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>In the example, most intervals (84 %) are 5 minutes. About 10 % are 30 minutes: in some periods, the tags recorded only every half hour (tags often reduce the sampling rate, e.g.&nbsp;when the battery is low). A few intervals are gaps of several hours. We treat the data as <strong>approximately regular</strong>, which is a simplification. Its consequence: across a longer interval, the model expects the bird to keep its behaviour as often as across 5 minutes, although a switch is more likely in 30 minutes. For a two-state model with well-separated states, as here, this hardly affects the classification, because the data streams themselves (speed, height) carry most of the information.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><code>hmm_min_time_lag_s</code>: set it a little below your regular interval (example: 5 min → 240 s). Check the interval table above with your data: most intervals should fall into one class.</li>
+<li><code>hmm_max_gap_s</code>: if your tags often switch off for hours (e.g.&nbsp;solar tags in winter or at night), the tracks can be split into separate <strong>segments</strong> at gaps longer than this value (e.g.&nbsp;<code>6 * 3600</code> for 6 h). The model then does not connect fixes across such gaps. Default: <code>NULL</code> (no splitting).</li>
+<li>If your tags switch between sampling rates more often (e.g.&nbsp;half of the data every 5 min, half every 30 min), consider thinning all data to the coarser interval (e.g.&nbsp;<code>hmm_min_time_lag_s &lt;- 25 * 60</code>): the model then sees regular data, at the price of fewer fixes in the model (the left-out fixes still get a state in step 4, but only if they lie within <code>hmm_min_time_lag_s</code> of a model fix).</li>
+<li>If your intervals are very irregular, an HMM in discrete time is not the right tool; continuous-time models (e.g.&nbsp;the package <code>ctmm</code>) or interpolating the track to regular times (e.g.&nbsp;<code>crawl</code>) are alternatives.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-hmm-initial" class="level2">
+<h2 class="anchored" data-anchor-id="sec-hmm-initial">Step 2: Choosing initial values</h2>
+<p>The model is fitted by numerical optimisation, which needs <strong>initial values</strong>: a rough guess of the mean and standard deviation of each data stream in each state. They do not have to be exact, but they must be plausible – otherwise the optimisation may end in a poor solution or fail. The easiest way to choose them is to look at the histograms: the data usually show a “resting” and a “flying” part.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>hmm_limits <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">ground_speed =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">20</span>), <span class="at">flight_height =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">50</span>, <span class="dv">300</span>), <span class="at">acc_mag =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">2</span>))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_hmm_initial</span>(hmm_data, hmm_init_values, <span class="at">limits =</span> hmm_limits)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-hmm-initial" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-hmm-initial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="08-flight-activity_files/figure-html/fig-hmm-initial-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-hmm-initial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Histograms of the data streams (thinned data, all individuals) with the initial means of the two states from config.R (dashed lines). Shown ranges are limited for readability; the model uses all values.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>How the example values were chosen (<code>hmm_init_values</code> in <code>config.R</code>):</p>
+<ul>
+<li><strong>Ground speed:</strong> a huge peak at 0 and close to 0 (resting) and a broad hump around 5–10 m/s (flying) → means 0.5 and 7 m/s. Because a third of all speeds are <em>exactly</em> 0, the gamma distribution needs a <strong>zero-mass</strong> parameter (the share of exact zeros per state): high for resting (0.5), very low for flying (0.01).</li>
+<li><strong>Flight height:</strong> many values between 0 and 40 m (resting on the ground or in trees, plus measurement error) and a long tail up to several hundred metres (flying) → means 15 and 80 m with large standard deviations.</li>
+<li><strong>Acceleration magnitude:</strong> a sharp peak near 1.04 g (resting) and a wider spread (flying) → means 1.04 and 1.1 g.</li>
+</ul>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Set the initial values in <code>hmm_init_values</code> (<code>config.R</code>) from these histograms of <em>your</em> data: for each variable, <code>mean</code> and <code>sd</code> contain one value for resting and one for flying (in this order). To use other or fewer variables, add or delete entries (each needs a column of the same name in the data); <code>dist</code> is <code>"gamma"</code> for strictly positive variables and <code>"norm"</code> for variables that can be negative. A good habit is to fit the model a second time with somewhat different initial values: if the result is the same, the solution is stable.</p>
+</div>
+</div>
+</section>
+<section id="sec-hmm-fit" class="level2">
+<h2 class="anchored" data-anchor-id="sec-hmm-fit">Step 3: Fitting the model</h2>
+<p>One model is fitted <strong>per individual</strong>, because individuals differ (e.g.&nbsp;in their typical flight height or in the calibration of their tags). The individuals are fitted in parallel (<code>hmm_workers</code>, set in the chunk below). For the example (about 155,000 fixes), this takes a few minutes.</p>
+<p>After fitting, a <strong>safety check</strong> is run: the state numbers of an HMM have no meaning in themselves, and with unlucky initial values the model may call the fast state “resting”. The function therefore checks that the second state has the higher mean ground speed and swaps the labels (with a warning) if it does not.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># &gt;&gt;&gt; ADJUST:</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Number of individuals fitted at the same time (parallel).</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Each needs its own memory; use at most the number of CPU cores minus 1.</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>hmm_workers <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>hmm <span class="ot">&lt;-</span> <span class="fu">fit_hmm</span>(hmm_data,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>               <span class="at">streams =</span> hmm_init_values,   <span class="co"># set in config.R (example: ground speed, flight height, acc_mag)</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>               <span class="at">workers =</span> hmm_workers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mutate</span>(hmm<span class="sc">$</span>summary, <span class="at">resting =</span> <span class="fu">round</span>(resting, <span class="dv">2</span>), <span class="at">flying =</span> <span class="fu">round</span>(flying, <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-hmm-means" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-hmm-means-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Estimated mean of each data stream in each state, per individual.
+</figcaption>
+<div aria-describedby="tbl-hmm-means-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">individual</th>
+<th style="text-align: left;">stream</th>
+<th style="text-align: right;">resting</th>
+<th style="text-align: right;">flying</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: left;">ground_speed</td>
+<td style="text-align: right;">0.51</td>
+<td style="text-align: right;">6.24</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: left;">flight_height</td>
+<td style="text-align: right;">34.29</td>
+<td style="text-align: right;">78.86</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: left;">acc_mag</td>
+<td style="text-align: right;">1.04</td>
+<td style="text-align: right;">1.09</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: left;">ground_speed</td>
+<td style="text-align: right;">0.58</td>
+<td style="text-align: right;">7.02</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: left;">flight_height</td>
+<td style="text-align: right;">28.26</td>
+<td style="text-align: right;">121.06</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: left;">acc_mag</td>
+<td style="text-align: right;">1.04</td>
+<td style="text-align: right;">1.10</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_3</td>
+<td style="text-align: left;">ground_speed</td>
+<td style="text-align: right;">0.41</td>
+<td style="text-align: right;">6.77</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_3</td>
+<td style="text-align: left;">flight_height</td>
+<td style="text-align: right;">13.48</td>
+<td style="text-align: right;">66.81</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_3</td>
+<td style="text-align: left;">acc_mag</td>
+<td style="text-align: right;">1.02</td>
+<td style="text-align: right;">1.08</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The estimated means are plausible for all three birds: resting birds move at about 0.5 m/s (mostly 0, plus GPS noise), flying birds at 6–7 m/s. Resting birds are about 15–35 m above the ground – partly trees, partly the bias of the barometric heights discussed in chapter 6.</p>
+<p>The fitted models are kept in <code>hmm$models</code> (one per individual). With <code>plot(hmm$models[["kite_3"]])</code> you can look at the fitted distributions and the decoded states with the plotting functions of <code>momentuHMM</code>.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If the model fails for an individual (message “model FAILED”), the initial values probably do not fit this individual: look at its histograms (<code>plot_hmm_initial(filter(hmm_data, individual_local_identifier == "..."), hmm_init_values)</code>) and adjust <code>hmm_init_values</code>. Individuals with very few fixes (&lt; 100) are skipped.</p>
+</div>
+</div>
+</section>
+<section id="sec-hmm-transfer" class="level2">
+<h2 class="anchored" data-anchor-id="sec-hmm-transfer">Step 4: Back to all fixes</h2>
+<p>The fixes used in the model get their own state. All other fixes – mainly the burst fixes left out in step 1 – get the state of the <strong>nearest model fix</strong> of the same bird in time (at most <code>hmm_min_time_lag_s</code> away). This matching by time is done with the function <code>mt_join_time()</code> of the package <code>move2</code> <span class="citation" data-cites="kranstauber2024move2">(<a href="references.html#ref-kranstauber2024move2" role="doc-biblioref">Kranstauber et al. 2024</a>)</span>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">transfer_states</span>(tracks, hmm<span class="sc">$</span>states,</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>                          <span class="at">max_dt_s =</span> hmm_min_time_lag_s)   <span class="co"># set in config.R (example: 240 s)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>States: 154287 fixes from the model, 11991 transferred from the nearest fix, 0 without state.</code></pre>
+</div>
+</div>
+</section>
+<section id="sec-hmm-check" class="level2">
+<h2 class="anchored" data-anchor-id="sec-hmm-check">Step 5: Checking the result</h2>
+<p><strong>Do the states separate the data well?</strong> <a href="#fig-hmm-states" class="quarto-xref">Figure&nbsp;<span>2</span></a> shows the histograms of <a href="#fig-hmm-initial" class="quarto-xref">Figure&nbsp;<span>1</span></a> again, now coloured by the estimated state.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_hmm_states</span>(tracks, hmm_init_values, <span class="at">limits =</span> hmm_limits)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-hmm-states" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-hmm-states-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="08-flight-activity_files/figure-html/fig-hmm-states-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-hmm-states-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Data streams by estimated state (all fixes).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>How certain is the classification?</strong> The column <code>p_flying</code> contains the probability that the bird was flying. Values close to 0 or 1 mean that the model is certain.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="sc">|&gt;</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(p_flying)) <span class="sc">|&gt;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">p_flying =</span> <span class="fu">cut</span>(p_flying, <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.01</span>, <span class="fl">0.05</span>, <span class="fl">0.5</span>, <span class="fl">0.95</span>, <span class="dv">1</span>),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                       <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"&lt; 0.05 (resting, certain)"</span>, <span class="st">"0.05–0.5"</span>,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                                  <span class="st">"0.5–0.95"</span>, <span class="st">"&gt; 0.95 (flying, certain)"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">percent =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> n <span class="sc">/</span> <span class="fu">sum</span>(n), <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-hmm-certainty" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-hmm-certainty-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Distribution of the probability of flying (all fixes).
+</figcaption>
+<div aria-describedby="tbl-hmm-certainty-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">p_flying</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">percent</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">&lt; 0.05 (resting, certain)</td>
+<td style="text-align: right;">104139</td>
+<td style="text-align: right;">62.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.05–0.5</td>
+<td style="text-align: right;">2124</td>
+<td style="text-align: right;">1.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.5–0.95</td>
+<td style="text-align: right;">1157</td>
+<td style="text-align: right;">0.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">&gt; 0.95 (flying, certain)</td>
+<td style="text-align: right;">58858</td>
+<td style="text-align: right;">35.4</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>In the example, the model is certain for almost all fixes. Fixes with intermediate probabilities might be short transitions, e.g.&nbsp;take-off and landing. For analyses that are sensitive to misclassification, you can use only fixes with <code>p_flying</code> below 0.05 or above 0.95, or use <code>p_flying</code> as a weight.</p>
+<p><strong>Is the result biologically plausible?</strong> Red kites are diurnal and fly mainly in the middle of the day, when thermals are strongest (<a href="#fig-hmm-daily" class="quarto-xref">Figure&nbsp;<span>3</span></a>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>daily <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(activity)) <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">hour =</span> <span class="fu">as.integer</span>(<span class="fu">format</span>(timestamp_local, <span class="st">"%H"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">flying =</span> <span class="fu">mean</span>(activity <span class="sc">==</span> <span class="st">"flying"</span>), <span class="at">n =</span> <span class="fu">n</span>(),</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">.by =</span> <span class="fu">c</span>(individual_local_identifier, hour)) <span class="sc">|&gt;</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;=</span> <span class="dv">50</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(daily, <span class="fu">aes</span>(hour, <span class="dv">100</span> <span class="sc">*</span> flying, <span class="at">colour =</span> individual_local_identifier)) <span class="sc">+</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"hour of the day (local time)"</span>, <span class="at">y =</span> <span class="st">"fixes flying (%)"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-hmm-daily" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-hmm-daily-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="08-flight-activity_files/figure-html/fig-hmm-daily-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-hmm-daily-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Share of fixes classified as flying per hour of the day (local time) and individual. Hours with fewer than 50 fixes of an individual are not shown.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>One day in detail.</strong> <a href="#fig-hmm-day" class="quarto-xref">Figure&nbsp;<span>4</span></a> shows ground speed and flight height of one day with the estimated state.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>ind <span class="ot">&lt;-</span> tracks<span class="sc">$</span>individual_local_identifier[<span class="dv">1</span>]</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>day <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(individual_local_identifier <span class="sc">==</span> ind, activity <span class="sc">==</span> <span class="st">"flying"</span>, activity_source <span class="sc">==</span> <span class="st">"hmm"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">date =</span> <span class="fu">as.Date</span>(timestamp_local)) <span class="sc">|&gt;</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(n, <span class="at">n =</span> <span class="dv">1</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(date)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>one_day_long <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(individual_local_identifier <span class="sc">==</span> ind, <span class="fu">as.Date</span>(timestamp_local) <span class="sc">==</span> day) <span class="sc">|&gt;</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(timestamp_local, activity,</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">ground speed (m/s)</span><span class="st">`</span> <span class="ot">=</span> ground_speed, <span class="st">`</span><span class="at">flight height (m)</span><span class="st">`</span> <span class="ot">=</span> flight_height) <span class="sc">|&gt;</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(<span class="st">`</span><span class="at">ground speed (m/s)</span><span class="st">`</span>, <span class="st">`</span><span class="at">flight height (m)</span><span class="st">`</span>), <span class="at">names_to =</span> <span class="st">"variable"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">variable =</span> <span class="fu">factor</span>(variable, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"ground speed (m/s)"</span>, <span class="st">"flight height (m)"</span>)))</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(one_day_long, <span class="fu">aes</span>(timestamp_local, value)) <span class="sc">+</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> activity), <span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">resting =</span> <span class="st">"darkorange"</span>, <span class="at">flying =</span> <span class="st">"steelblue"</span>)) <span class="sc">+</span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> variable, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">paste</span>(ind, day), <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">colour =</span> <span class="st">"state"</span>) <span class="sc">+</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-hmm-day" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-hmm-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="08-flight-activity_files/figure-html/fig-hmm-day-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-hmm-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Ground speed and flight height of one bird during one day (the day with most flying model fixes of the first individual), coloured by the estimated state.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The day shows the strength of the HMM: single slow fixes within a long flight (e.g.&nbsp;while circling in a thermal) remain <code>flying</code>, because the model knows that behaviour is persistent; a simple speed threshold would cut such flights into pieces. It also shows a limitation: resting heights of about 50 m in this bird reflect the bias of the barometric heights (chapter 6, step 5) rather than the true perch height.</p>
+</section>
+<section id="result" class="level2">
+<h2 class="anchored" data-anchor-id="result">Result</h2>
+<table class="caption-top table">
+<caption>Columns added in this chapter.</caption>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>acc_mag</code></td>
+<td>magnitude of the raw acceleration (g); only if acceleration was recorded</td>
+</tr>
+<tr class="even">
+<td><code>activity</code></td>
+<td>estimated state: <code>resting</code> or <code>flying</code></td>
+</tr>
+<tr class="odd">
+<td><code>p_flying</code></td>
+<td>probability that the bird was flying (0–1)</td>
+</tr>
+<tr class="even">
+<td><code>activity_source</code></td>
+<td><code>hmm</code> = fix used in the model, <code>nearest fix</code> = state transferred from the nearest model fix</td>
+</tr>
+</tbody>
+</table>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(tracks, file_tracks_activity)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">message</span>(<span class="st">"Saved "</span>, <span class="fu">format</span>(<span class="fu">nrow</span>(tracks), <span class="at">big.mark =</span> <span class="st">","</span>), <span class="st">" fixes to "</span>, file_tracks_activity)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Saved 166,278 fixes to data/processed/08_tracks_activity.rds</code></pre>
+</div>
+</div>
+
+
+<!-- -->
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-conners2021hmm" class="csl-entry" role="listitem">
+Conners, Melinda G., Théo Michelot, Eleanor I. Heywood, et al. 2021. <span>“Hidden <span>Markov</span> Models Identify Major Movement Modes in Accelerometer and Magnetometer Data from Four Albatross Species.”</span> <em>Movement Ecology</em> 9: 7. <a href="https://doi.org/10.1186/s40462-021-00243-z">https://doi.org/10.1186/s40462-021-00243-z</a>.
+</div>
+<div id="ref-kranstauber2024move2" class="csl-entry" role="listitem">
+Kranstauber, Bart, Kamran Safi, and Anne K. Scharf. 2024. <span>“Move2: <span>R</span> Package for Processing Movement Data.”</span> <em>Methods in Ecology and Evolution</em> 15 (9): 1561–67. <a href="https://doi.org/10.1111/2041-210X.14383">https://doi.org/10.1111/2041-210X.14383</a>.
+</div>
+<div id="ref-mcclintock2020hmm" class="csl-entry" role="listitem">
+McClintock, Brett T., Roland Langrock, Olivier Gimenez, et al. 2020. <span>“Uncovering Ecological State Dynamics with Hidden <span>Markov</span> Models.”</span> <em>Ecology Letters</em> 23: 1878–903. <a href="https://doi.org/10.1111/ele.13610">https://doi.org/10.1111/ele.13610</a>.
+</div>
+<div id="ref-mcclintock2018momentuhmm" class="csl-entry" role="listitem">
+McClintock, Brett T., and Théo Michelot. 2018. <span>“<span class="nocase">momentuHMM</span>: <span>R</span> Package for Generalized Hidden <span>Markov</span> Models of Animal Movement.”</span> <em>Methods in Ecology and Evolution</em> 9 (6): 1518–30. <a href="https://doi.org/10.1111/2041-210X.12995">https://doi.org/10.1111/2041-210X.12995</a>.
+</div>
+<div id="ref-peron2020flightheight" class="csl-entry" role="listitem">
+Péron, Guillaume, Justin M. Calabrese, Olivier Duriez, et al. 2020. <span>“The Challenges of Estimating the Distribution of Flight Heights from Telemetry or Altimetry Data.”</span> <em>Animal Biotelemetry</em> 8: 5. <a href="https://doi.org/10.1186/s40317-020-00194-z">https://doi.org/10.1186/s40317-020-00194-z</a>.
+</div>
+<div id="ref-resheff2014accelerater" class="csl-entry" role="listitem">
+Resheff, Yehezkel S., Shay Rotics, Roi Harel, Orr Spiegel, and Ran Nathan. 2014. <span>“<span>AcceleRater</span>: A Web Application for Supervised Learning of Behavioral Modes from Acceleration Measurements.”</span> <em>Movement Ecology</em> 2: 27. <a href="https://doi.org/10.1186/s40462-014-0027-0">https://doi.org/10.1186/s40462-014-0027-0</a>.
+</div>
+<div id="ref-sur2021behaviour" class="csl-entry" role="listitem">
+Sur, Maitreyi, Brian Woodbridge, Todd C. Esque, et al. 2021. <span>“Linking Behavioral States to Landscape Features for Improved Conservation Management.”</span> <em>Ecology and Evolution</em> 11: 7905–16. <a href="https://doi.org/10.1002/ece3.7621">https://doi.org/10.1002/ece3.7621</a>.
+</div>
+<div id="ref-wang2019behaviour" class="csl-entry" role="listitem">
+Wang, Guiming. 2019. <span>“Machine Learning for Inferring Animal Behavior from Location and Movement Data.”</span> <em>Ecological Informatics</em> 49: 69–76. <a href="https://doi.org/10.1016/j.ecoinf.2018.12.002">https://doi.org/10.1016/j.ecoinf.2018.12.002</a>.
+</div>
+<div id="ref-wilson2020acceleration" class="csl-entry" role="listitem">
+Wilson, Rory P., Luca Börger, Mark D. Holton, et al. 2020. <span>“Estimates for Energy Expenditure in Free-Living Animals Using Acceleration Proxies: A Reappraisal.”</span> <em>Journal of Animal Ecology</em> 89: 161–72. <a href="https://doi.org/10.1111/1365-2656.13040">https://doi.org/10.1111/1365-2656.13040</a>.
+</div>
+</div>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marcel-be\.github\.io\/movement-data-prep-tutorial\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./07-land-cover.html" class="pagination-link" aria-label="7 Land cover">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">7 Land cover</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./09-filters-export.html" class="pagination-link" aria-label="9 Study-specific filters and export">
+        <span class="nav-page-text"><span class="chapter-title">9 Study-specific filters and export</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># 8 Flight activity (hidden Markov model) {#sec-flight-activity}</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>Many questions need to know **whether a bird was flying or resting** at a fix: flight heights should only be summarised for flying birds (chapter 6), collision risk only exists in flight, and land cover means something different for a perching than for a soaring bird (chapter 7). This chapter classifies every fix as `resting` or `flying` with a **hidden Markov model** (HMM):</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**Prepare** the data: acceleration magnitude, leave out extra fixes (bursts) so that the intervals are roughly regular.</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Choose initial values** for the model from histograms.</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>**Fit** one model per individual.</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>**Transfer** the states back to all fixes, including the bursts.</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="ss">5.  </span>**Check** the result.</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>No fixes are removed in this chapter; only columns are added.</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="fu">## What is a hidden Markov model?</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>Whether a bird flies cannot be measured directly, but it leaves traces in the data: a flying bird is fast and usually high above the ground, a resting bird is slow and close to the ground (or at tree height). A simple rule such as "flying if ground speed <span class="sc">\&gt;</span> 2 m/s" ignores two things that an HMM takes into account:</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Each behaviour produces a whole range of values.** The HMM describes the values of each variable (*data stream*) in each behaviour (*state*) by a probability distribution, e.g. "resting: ground speed mostly 0–1 m/s; flying: around 7 m/s, but sometimes also slow, e.g. while circling in a thermal".</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Behaviour is persistent.** A bird that flies at one fix is likely to fly five minutes later as well. The HMM estimates how often the bird switches between the states and uses this information: a single slow fix within a long flight is still classified as flying.</span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>The states are called *hidden* because they are not observed; the model infers them from the data. For each fix, it gives the **most likely state** (computed with the *Viterbi algorithm*) and the **probability** of each state. HMMs are widely used to classify behaviour from movement data <span class="co">[</span><span class="ot">@mcclintock2020hmm; @conners2021hmm; @sur2021behaviour</span><span class="co">]</span>. We use the package <span class="in">`momentuHMM`</span> <span class="co">[</span><span class="ot">@mcclintock2018momentuhmm</span><span class="co">]</span> with two states and, by default, three data streams:</span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> data stream <span class="pp">|</span> distribution <span class="pp">|</span> why <span class="pp">|</span></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a><span class="pp">|----|----|----|</span></span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`ground_speed`</span> <span class="pp">|</span> gamma with zero-mass <span class="pp">|</span> positive values with many exact zeros (resting birds) <span class="pp">|</span></span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`flight_height`</span> <span class="pp">|</span> normal <span class="pp">|</span> can be negative (chapter 6) <span class="pp">|</span></span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`acc_mag`</span> <span class="pp">|</span> normal <span class="pp">|</span> optional; only if the tags record acceleration <span class="pp">|</span></span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a>: Data streams of the HMM in the example.</span>
+<span id="cb20-29"><a href="#cb20-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-30"><a href="#cb20-30" aria-hidden="true" tabindex="-1"></a><span class="fu">### Other approaches {#sec-behaviour-approaches}</span></span>
+<span id="cb20-31"><a href="#cb20-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-32"><a href="#cb20-32" aria-hidden="true" tabindex="-1"></a>An HMM is one of several ways to infer behaviour from tracking data <span class="co">[</span><span class="ot">@wang2019behaviour</span><span class="co">]</span>:</span>
+<span id="cb20-33"><a href="#cb20-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-34"><a href="#cb20-34" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Supervised machine learning** (e.g. random forests or support vector machines) learns the behaviours from examples: positions or acceleration data for which the true behaviour is known from observations of the tagged animals (*labelled data*). One part of these data is used to train the model, another part to test how well it classifies (training and test data). The trained model then classifies all other data. This is the best choice if such observations exist, and it can distinguish many, finely defined behaviours, especially with high-frequency acceleration data <span class="co">[</span><span class="ot">@resheff2014accelerater; @wang2019behaviour</span><span class="co">]</span>.</span>
+<span id="cb20-35"><a href="#cb20-35" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Unsupervised methods** such as HMMs need no observations: they find groups in the data that differ in their values (e.g. fast and high vs. slow and low), and the user interprets these groups as behaviours. The price is that the states can only be as detailed as the data streams allow – here, flying vs. resting.</span>
+<span id="cb20-36"><a href="#cb20-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-37"><a href="#cb20-37" aria-hidden="true" tabindex="-1"></a>Behavioural observations that are synchronised with the tracking data are rare and hard to collect for many species <span class="co">[</span><span class="ot">@wang2019behaviour</span><span class="co">]</span>. There are none for the example data, and many users will be in the same situation. The tutorial therefore uses an HMM by default.</span>
+<span id="cb20-38"><a href="#cb20-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-39"><a href="#cb20-39" aria-hidden="true" tabindex="-1"></a>A note on terms: HMMs belong to the wider family of *state-space models* <span class="co">[</span><span class="ot">@wang2019behaviour</span><span class="co">]</span>. State-space models are also used for a different purpose: to separate the true position or flight height from measurement error (chapter 6, @sec-state-space-height). There, the hidden state is a position or height; here, it is a behaviour. The HMM of this chapter does not correct measurement errors <span class="co">[</span><span class="ot">@wang2019behaviour; @peron2020flightheight</span><span class="co">]</span>.</span>
+<span id="cb20-40"><a href="#cb20-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-43"><a href="#cb20-43" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-44"><a href="#cb20-44" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>
+<span id="cb20-45"><a href="#cb20-45" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb20-46"><a href="#cb20-46" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr, <span class="at">warn.conflicts =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb20-47"><a href="#cb20-47" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb20-48"><a href="#cb20-48" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb20-49"><a href="#cb20-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-50"><a href="#cb20-50" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"config.R"</span>)          <span class="co"># settings</span></span>
+<span id="cb20-51"><a href="#cb20-51" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/utils.R"</span>)         <span class="co"># helper functions ...</span></span>
+<span id="cb20-52"><a href="#cb20-52" aria-hidden="true" tabindex="-1"></a><span class="fu">load_tutorial_functions</span>()   <span class="co"># ... and all other functions in R/</span></span>
+<span id="cb20-53"><a href="#cb20-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-54"><a href="#cb20-54" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(file_tracks_landcover)   <span class="co"># result of chapter 7</span></span>
+<span id="cb20-55"><a href="#cb20-55" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-56"><a href="#cb20-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-57"><a href="#cb20-57" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 1: Preparing the data {#sec-hmm-data}</span></span>
+<span id="cb20-58"><a href="#cb20-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-59"><a href="#cb20-59" aria-hidden="true" tabindex="-1"></a><span class="fu">### Acceleration magnitude (optional)</span></span>
+<span id="cb20-60"><a href="#cb20-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-61"><a href="#cb20-61" aria-hidden="true" tabindex="-1"></a>Many tags record one acceleration value per axis (x, y, z) with each GPS fix. A single sample is not enough to recognise a behaviour in detail, but its overall size, the **magnitude** $\sqrt{x^2 + y^2 + z^2}$, is close to 1 g (gravity only) in a resting bird and varies more in flight. It is converted to units of g with a scaling factor (raw units per g), which depends on the tag. The magnitude is only a simple proxy for body movement: the often used *dynamic body acceleration* (DBA) cannot be calculated from a single sample per axis, because it needs a series of samples to separate gravity from the movement of the body <span class="co">[</span><span class="ot">@wilson2020acceleration</span><span class="co">]</span>. If your tags record short series of many acceleration samples (e.g. several seconds at 10–20 Hz), much more detailed behaviours such as flapping, soaring or feeding can be distinguished with supervised machine learning, provided that behavioural observations are available for training <span class="co">[</span><span class="ot">@resheff2014accelerater</span><span class="co">]</span>. This is not covered in this tutorial.</span>
+<span id="cb20-62"><a href="#cb20-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-65"><a href="#cb20-65" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-66"><a href="#cb20-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: acc</span></span>
+<span id="cb20-67"><a href="#cb20-67" aria-hidden="true" tabindex="-1"></a><span class="co"># &gt;&gt;&gt; ADJUST:</span></span>
+<span id="cb20-68"><a href="#cb20-68" aria-hidden="true" tabindex="-1"></a><span class="co"># Raw acceleration units per g (gravity) of your tags.</span></span>
+<span id="cb20-69"><a href="#cb20-69" aria-hidden="true" tabindex="-1"></a><span class="co"># Ornitela: about 1000. Ask your manufacturer for other tags.</span></span>
+<span id="cb20-70"><a href="#cb20-70" aria-hidden="true" tabindex="-1"></a>acc_scale <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb20-71"><a href="#cb20-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-72"><a href="#cb20-72" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_acc_magnitude</span>(tracks, <span class="at">scale =</span> acc_scale)</span>
+<span id="cb20-73"><a href="#cb20-73" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-74"><a href="#cb20-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-75"><a href="#cb20-75" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Optional data stream"}</span>
+<span id="cb20-76"><a href="#cb20-76" aria-hidden="true" tabindex="-1"></a>If your tags do not record acceleration, <span class="in">`acc_mag`</span> is not calculated, and the model simply uses the other two variables. Nothing has to be changed.</span>
+<span id="cb20-77"><a href="#cb20-77" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb20-78"><a href="#cb20-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-79"><a href="#cb20-79" aria-hidden="true" tabindex="-1"></a><span class="fu">### Regular time intervals {#sec-hmm-intervals}</span></span>
+<span id="cb20-80"><a href="#cb20-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-81"><a href="#cb20-81" aria-hidden="true" tabindex="-1"></a>An HMM describes how likely the bird is to switch its behaviour **from one fix to the next**. This only makes sense if the time between fixes is roughly the same everywhere. The data from chapter 2 still contain the **bursts** (fixes a few seconds apart, kept for the height calibration in chapter 6): within a burst, the bird hardly has time to change its behaviour, and the model would mix up "per 5 minutes" and "per few seconds".</span>
+<span id="cb20-82"><a href="#cb20-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-83"><a href="#cb20-83" aria-hidden="true" tabindex="-1"></a>For the model, the fixes are therefore **thinned** to at least <span class="in">`hmm_min_time_lag_s`</span> apart (with <span class="in">`thin_bursts()`</span> from chapter 2). This is only a working copy: afterwards, the states are transferred back to *all* fixes (step 4), so the bursts remain in the data. (If you do not need the bursts for your own analyses at all, you can still remove them from the final data with <span class="in">`thin_bursts()`</span>.)</span>
+<span id="cb20-84"><a href="#cb20-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-85"><a href="#cb20-85" aria-hidden="true" tabindex="-1"></a>Very extreme values (e.g. GPS heights several kilometres off) can make the model fail: they are so unlikely in both states that the calculation breaks down. Such values are therefore set to NA in the working copy (<span class="in">`value_limits`</span>); these fixes still get a state from the other variables, and the data themselves stay unchanged.</span>
+<span id="cb20-86"><a href="#cb20-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-89"><a href="#cb20-89" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-90"><a href="#cb20-90" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: prepare</span></span>
+<span id="cb20-91"><a href="#cb20-91" aria-hidden="true" tabindex="-1"></a><span class="co"># &gt;&gt;&gt; ADJUST:</span></span>
+<span id="cb20-92"><a href="#cb20-92" aria-hidden="true" tabindex="-1"></a><span class="co"># Plausible range of each variable for the model (here flight height in m).</span></span>
+<span id="cb20-93"><a href="#cb20-93" aria-hidden="true" tabindex="-1"></a><span class="co"># Values outside are set to NA in the model copy only. Choose a wide range for your species.</span></span>
+<span id="cb20-94"><a href="#cb20-94" aria-hidden="true" tabindex="-1"></a>hmm_value_limits <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb20-95"><a href="#cb20-95" aria-hidden="true" tabindex="-1"></a>  <span class="at">flight_height =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">500</span>, <span class="dv">3000</span>)</span>
+<span id="cb20-96"><a href="#cb20-96" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb20-97"><a href="#cb20-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-98"><a href="#cb20-98" aria-hidden="true" tabindex="-1"></a>hmm_data <span class="ot">&lt;-</span> <span class="fu">prepare_hmm_data</span>(tracks,</span>
+<span id="cb20-99"><a href="#cb20-99" aria-hidden="true" tabindex="-1"></a>                             <span class="at">min_time_lag_s =</span> hmm_min_time_lag_s,   <span class="co"># set in config.R (example: 240 s)</span></span>
+<span id="cb20-100"><a href="#cb20-100" aria-hidden="true" tabindex="-1"></a>                             <span class="at">max_gap_s      =</span> hmm_max_gap_s,        <span class="co"># set in config.R (example: NULL = no splitting)</span></span>
+<span id="cb20-101"><a href="#cb20-101" aria-hidden="true" tabindex="-1"></a>                             <span class="at">value_limits   =</span> hmm_value_limits)</span>
+<span id="cb20-102"><a href="#cb20-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-103"><a href="#cb20-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-106"><a href="#cb20-106" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-107"><a href="#cb20-107" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-intervals</span></span>
+<span id="cb20-108"><a href="#cb20-108" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Time between consecutive fixes used for the HMM."</span></span>
+<span id="cb20-109"><a href="#cb20-109" aria-hidden="true" tabindex="-1"></a>hmm_data <span class="sc">|&gt;</span></span>
+<span id="cb20-110"><a href="#cb20-110" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(hmm_dt_s)) <span class="sc">|&gt;</span></span>
+<span id="cb20-111"><a href="#cb20-111" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">interval =</span> <span class="fu">cut</span>(hmm_dt_s <span class="sc">/</span> <span class="dv">60</span>, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">6</span>, <span class="dv">15</span>, <span class="dv">60</span>, <span class="dv">360</span>, <span class="cn">Inf</span>),</span>
+<span id="cb20-112"><a href="#cb20-112" aria-hidden="true" tabindex="-1"></a>                       <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"&lt; 4 min"</span>, <span class="st">"4–6 min"</span>, <span class="st">"6–15 min"</span>, <span class="st">"15–60 min"</span>,</span>
+<span id="cb20-113"><a href="#cb20-113" aria-hidden="true" tabindex="-1"></a>                                  <span class="st">"1–6 h"</span>, <span class="st">"&gt; 6 h"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb20-114"><a href="#cb20-114" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">percent =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> n <span class="sc">/</span> <span class="fu">sum</span>(n), <span class="dv">1</span>))</span>
+<span id="cb20-115"><a href="#cb20-115" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-116"><a href="#cb20-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-117"><a href="#cb20-117" aria-hidden="true" tabindex="-1"></a>In the example, most intervals (84 %) are 5 minutes. About 10 % are 30 minutes: in some periods, the tags recorded only every half hour (tags often reduce the sampling rate, e.g. when the battery is low). A few intervals are gaps of several hours. We treat the data as **approximately regular**, which is a simplification. Its consequence: across a longer interval, the model expects the bird to keep its behaviour as often as across 5 minutes, although a switch is more likely in 30 minutes. For a two-state model with well-separated states, as here, this hardly affects the classification, because the data streams themselves (speed, height) carry most of the information.</span>
+<span id="cb20-118"><a href="#cb20-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-119"><a href="#cb20-119" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb20-120"><a href="#cb20-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`hmm_min_time_lag_s`</span>: set it a little below your regular interval (example: 5 min → 240 s). Check the interval table above with your data: most intervals should fall into one class.</span>
+<span id="cb20-121"><a href="#cb20-121" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`hmm_max_gap_s`</span>: if your tags often switch off for hours (e.g. solar tags in winter or at night), the tracks can be split into separate **segments** at gaps longer than this value (e.g. <span class="in">`6 * 3600`</span> for 6 h). The model then does not connect fixes across such gaps. Default: <span class="in">`NULL`</span> (no splitting).</span>
+<span id="cb20-122"><a href="#cb20-122" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>If your tags switch between sampling rates more often (e.g. half of the data every 5 min, half every 30 min), consider thinning all data to the coarser interval (e.g. <span class="in">`hmm_min_time_lag_s &lt;- 25 * 60`</span>): the model then sees regular data, at the price of fewer fixes in the model (the left-out fixes still get a state in step 4, but only if they lie within <span class="in">`hmm_min_time_lag_s`</span> of a model fix).</span>
+<span id="cb20-123"><a href="#cb20-123" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>If your intervals are very irregular, an HMM in discrete time is not the right tool; continuous-time models (e.g. the package <span class="in">`ctmm`</span>) or interpolating the track to regular times (e.g. <span class="in">`crawl`</span>) are alternatives.</span>
+<span id="cb20-124"><a href="#cb20-124" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb20-125"><a href="#cb20-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-126"><a href="#cb20-126" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 2: Choosing initial values {#sec-hmm-initial}</span></span>
+<span id="cb20-127"><a href="#cb20-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-128"><a href="#cb20-128" aria-hidden="true" tabindex="-1"></a>The model is fitted by numerical optimisation, which needs **initial values**: a rough guess of the mean and standard deviation of each data stream in each state. They do not have to be exact, but they must be plausible – otherwise the optimisation may end in a poor solution or fail. The easiest way to choose them is to look at the histograms: the data usually show a "resting" and a "flying" part.</span>
+<span id="cb20-129"><a href="#cb20-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-132"><a href="#cb20-132" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-133"><a href="#cb20-133" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-hmm-initial</span></span>
+<span id="cb20-134"><a href="#cb20-134" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Histograms of the data streams (thinned data, all individuals) with the initial means of the two states from config.R (dashed lines). Shown ranges are limited for readability; the model uses all values."</span></span>
+<span id="cb20-135"><a href="#cb20-135" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 7</span></span>
+<span id="cb20-136"><a href="#cb20-136" aria-hidden="true" tabindex="-1"></a>hmm_limits <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">ground_speed =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">20</span>), <span class="at">flight_height =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">50</span>, <span class="dv">300</span>), <span class="at">acc_mag =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">2</span>))</span>
+<span id="cb20-137"><a href="#cb20-137" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_hmm_initial</span>(hmm_data, hmm_init_values, <span class="at">limits =</span> hmm_limits)</span>
+<span id="cb20-138"><a href="#cb20-138" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-139"><a href="#cb20-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-140"><a href="#cb20-140" aria-hidden="true" tabindex="-1"></a>How the example values were chosen (<span class="in">`hmm_init_values`</span> in <span class="in">`config.R`</span>):</span>
+<span id="cb20-141"><a href="#cb20-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-142"><a href="#cb20-142" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ground speed:** a huge peak at 0 and close to 0 (resting) and a broad hump around 5–10 m/s (flying) → means 0.5 and 7 m/s. Because a third of all speeds are *exactly* 0, the gamma distribution needs a **zero-mass** parameter (the share of exact zeros per state): high for resting (0.5), very low for flying (0.01).</span>
+<span id="cb20-143"><a href="#cb20-143" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Flight height:** many values between 0 and 40 m (resting on the ground or in trees, plus measurement error) and a long tail up to several hundred metres (flying) → means 15 and 80 m with large standard deviations.</span>
+<span id="cb20-144"><a href="#cb20-144" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Acceleration magnitude:** a sharp peak near 1.04 g (resting) and a wider spread (flying) → means 1.04 and 1.1 g.</span>
+<span id="cb20-145"><a href="#cb20-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-146"><a href="#cb20-146" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb20-147"><a href="#cb20-147" aria-hidden="true" tabindex="-1"></a>Set the initial values in <span class="in">`hmm_init_values`</span> (<span class="in">`config.R`</span>) from these histograms of *your* data: for each variable, <span class="in">`mean`</span> and <span class="in">`sd`</span> contain one value for resting and one for flying (in this order). To use other or fewer variables, add or delete entries (each needs a column of the same name in the data); <span class="in">`dist`</span> is <span class="in">`"gamma"`</span> for strictly positive variables and <span class="in">`"norm"`</span> for variables that can be negative. A good habit is to fit the model a second time with somewhat different initial values: if the result is the same, the solution is stable.</span>
+<span id="cb20-148"><a href="#cb20-148" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb20-149"><a href="#cb20-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-150"><a href="#cb20-150" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 3: Fitting the model {#sec-hmm-fit}</span></span>
+<span id="cb20-151"><a href="#cb20-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-152"><a href="#cb20-152" aria-hidden="true" tabindex="-1"></a>One model is fitted **per individual**, because individuals differ (e.g. in their typical flight height or in the calibration of their tags). The individuals are fitted in parallel (<span class="in">`hmm_workers`</span>, set in the chunk below). For the example (about 155,000 fixes), this takes a few minutes.</span>
+<span id="cb20-153"><a href="#cb20-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-154"><a href="#cb20-154" aria-hidden="true" tabindex="-1"></a>After fitting, a **safety check** is run: the state numbers of an HMM have no meaning in themselves, and with unlucky initial values the model may call the fast state "resting". The function therefore checks that the second state has the higher mean ground speed and swaps the labels (with a warning) if it does not.</span>
+<span id="cb20-155"><a href="#cb20-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-158"><a href="#cb20-158" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-159"><a href="#cb20-159" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fit</span></span>
+<span id="cb20-160"><a href="#cb20-160" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb20-161"><a href="#cb20-161" aria-hidden="true" tabindex="-1"></a><span class="co"># &gt;&gt;&gt; ADJUST:</span></span>
+<span id="cb20-162"><a href="#cb20-162" aria-hidden="true" tabindex="-1"></a><span class="co"># Number of individuals fitted at the same time (parallel).</span></span>
+<span id="cb20-163"><a href="#cb20-163" aria-hidden="true" tabindex="-1"></a><span class="co"># Each needs its own memory; use at most the number of CPU cores minus 1.</span></span>
+<span id="cb20-164"><a href="#cb20-164" aria-hidden="true" tabindex="-1"></a>hmm_workers <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb20-165"><a href="#cb20-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-166"><a href="#cb20-166" aria-hidden="true" tabindex="-1"></a>hmm <span class="ot">&lt;-</span> <span class="fu">fit_hmm</span>(hmm_data,</span>
+<span id="cb20-167"><a href="#cb20-167" aria-hidden="true" tabindex="-1"></a>               <span class="at">streams =</span> hmm_init_values,   <span class="co"># set in config.R (example: ground speed, flight height, acc_mag)</span></span>
+<span id="cb20-168"><a href="#cb20-168" aria-hidden="true" tabindex="-1"></a>               <span class="at">workers =</span> hmm_workers)</span>
+<span id="cb20-169"><a href="#cb20-169" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-170"><a href="#cb20-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-173"><a href="#cb20-173" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-174"><a href="#cb20-174" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-hmm-means</span></span>
+<span id="cb20-175"><a href="#cb20-175" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Estimated mean of each data stream in each state, per individual."</span></span>
+<span id="cb20-176"><a href="#cb20-176" aria-hidden="true" tabindex="-1"></a><span class="fu">mutate</span>(hmm<span class="sc">$</span>summary, <span class="at">resting =</span> <span class="fu">round</span>(resting, <span class="dv">2</span>), <span class="at">flying =</span> <span class="fu">round</span>(flying, <span class="dv">2</span>))</span>
+<span id="cb20-177"><a href="#cb20-177" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-178"><a href="#cb20-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-179"><a href="#cb20-179" aria-hidden="true" tabindex="-1"></a>The estimated means are plausible for all three birds: resting birds move at about 0.5 m/s (mostly 0, plus GPS noise), flying birds at 6–7 m/s. Resting birds are about 15–35 m above the ground – partly trees, partly the bias of the barometric heights discussed in chapter 6.</span>
+<span id="cb20-180"><a href="#cb20-180" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-181"><a href="#cb20-181" aria-hidden="true" tabindex="-1"></a>The fitted models are kept in <span class="in">`hmm$models`</span> (one per individual). With <span class="in">`plot(hmm$models[["kite_3"]])`</span> you can look at the fitted distributions and the decoded states with the plotting functions of <span class="in">`momentuHMM`</span>.</span>
+<span id="cb20-182"><a href="#cb20-182" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-183"><a href="#cb20-183" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb20-184"><a href="#cb20-184" aria-hidden="true" tabindex="-1"></a>If the model fails for an individual (message "model FAILED"), the initial values probably do not fit this individual: look at its histograms (<span class="in">`plot_hmm_initial(filter(hmm_data, individual_local_identifier == "..."), hmm_init_values)`</span>) and adjust <span class="in">`hmm_init_values`</span>. Individuals with very few fixes (<span class="sc">\&lt;</span> 100) are skipped.</span>
+<span id="cb20-185"><a href="#cb20-185" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb20-186"><a href="#cb20-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-187"><a href="#cb20-187" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 4: Back to all fixes {#sec-hmm-transfer}</span></span>
+<span id="cb20-188"><a href="#cb20-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-189"><a href="#cb20-189" aria-hidden="true" tabindex="-1"></a>The fixes used in the model get their own state. All other fixes – mainly the burst fixes left out in step 1 – get the state of the **nearest model fix** of the same bird in time (at most <span class="in">`hmm_min_time_lag_s`</span> away). This matching by time is done with the function <span class="in">`mt_join_time()`</span> of the package <span class="in">`move2`</span> <span class="co">[</span><span class="ot">@kranstauber2024move2</span><span class="co">]</span>.</span>
+<span id="cb20-190"><a href="#cb20-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-193"><a href="#cb20-193" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-194"><a href="#cb20-194" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: transfer</span></span>
+<span id="cb20-195"><a href="#cb20-195" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">transfer_states</span>(tracks, hmm<span class="sc">$</span>states,</span>
+<span id="cb20-196"><a href="#cb20-196" aria-hidden="true" tabindex="-1"></a>                          <span class="at">max_dt_s =</span> hmm_min_time_lag_s)   <span class="co"># set in config.R (example: 240 s)</span></span>
+<span id="cb20-197"><a href="#cb20-197" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-198"><a href="#cb20-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-199"><a href="#cb20-199" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 5: Checking the result {#sec-hmm-check}</span></span>
+<span id="cb20-200"><a href="#cb20-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-201"><a href="#cb20-201" aria-hidden="true" tabindex="-1"></a>**Do the states separate the data well?** @fig-hmm-states shows the histograms of @fig-hmm-initial again, now coloured by the estimated state.</span>
+<span id="cb20-202"><a href="#cb20-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-205"><a href="#cb20-205" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-206"><a href="#cb20-206" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-hmm-states</span></span>
+<span id="cb20-207"><a href="#cb20-207" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Data streams by estimated state (all fixes)."</span></span>
+<span id="cb20-208"><a href="#cb20-208" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 7</span></span>
+<span id="cb20-209"><a href="#cb20-209" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_hmm_states</span>(tracks, hmm_init_values, <span class="at">limits =</span> hmm_limits)</span>
+<span id="cb20-210"><a href="#cb20-210" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-211"><a href="#cb20-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-212"><a href="#cb20-212" aria-hidden="true" tabindex="-1"></a>**How certain is the classification?** The column <span class="in">`p_flying`</span> contains the probability that the bird was flying. Values close to 0 or 1 mean that the model is certain.</span>
+<span id="cb20-213"><a href="#cb20-213" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-216"><a href="#cb20-216" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-217"><a href="#cb20-217" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-hmm-certainty</span></span>
+<span id="cb20-218"><a href="#cb20-218" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Distribution of the probability of flying (all fixes)."</span></span>
+<span id="cb20-219"><a href="#cb20-219" aria-hidden="true" tabindex="-1"></a>tracks <span class="sc">|&gt;</span></span>
+<span id="cb20-220"><a href="#cb20-220" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(p_flying)) <span class="sc">|&gt;</span></span>
+<span id="cb20-221"><a href="#cb20-221" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">p_flying =</span> <span class="fu">cut</span>(p_flying, <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.01</span>, <span class="fl">0.05</span>, <span class="fl">0.5</span>, <span class="fl">0.95</span>, <span class="dv">1</span>),</span>
+<span id="cb20-222"><a href="#cb20-222" aria-hidden="true" tabindex="-1"></a>                       <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"&lt; 0.05 (resting, certain)"</span>, <span class="st">"0.05–0.5"</span>,</span>
+<span id="cb20-223"><a href="#cb20-223" aria-hidden="true" tabindex="-1"></a>                                  <span class="st">"0.5–0.95"</span>, <span class="st">"&gt; 0.95 (flying, certain)"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb20-224"><a href="#cb20-224" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">percent =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> n <span class="sc">/</span> <span class="fu">sum</span>(n), <span class="dv">1</span>))</span>
+<span id="cb20-225"><a href="#cb20-225" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-226"><a href="#cb20-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-227"><a href="#cb20-227" aria-hidden="true" tabindex="-1"></a>In the example, the model is certain for almost all fixes. Fixes with intermediate probabilities might be short transitions, e.g. take-off and landing. For analyses that are sensitive to misclassification, you can use only fixes with <span class="in">`p_flying`</span> below 0.05 or above 0.95, or use <span class="in">`p_flying`</span> as a weight.</span>
+<span id="cb20-228"><a href="#cb20-228" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-229"><a href="#cb20-229" aria-hidden="true" tabindex="-1"></a>**Is the result biologically plausible?** Red kites are diurnal and fly mainly in the middle of the day, when thermals are strongest (@fig-hmm-daily).</span>
+<span id="cb20-230"><a href="#cb20-230" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-233"><a href="#cb20-233" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-234"><a href="#cb20-234" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-hmm-daily</span></span>
+<span id="cb20-235"><a href="#cb20-235" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Share of fixes classified as flying per hour of the day (local time) and individual. Hours with fewer than 50 fixes of an individual are not shown."</span></span>
+<span id="cb20-236"><a href="#cb20-236" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 3.5</span></span>
+<span id="cb20-237"><a href="#cb20-237" aria-hidden="true" tabindex="-1"></a>daily <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb20-238"><a href="#cb20-238" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(activity)) <span class="sc">|&gt;</span></span>
+<span id="cb20-239"><a href="#cb20-239" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">hour =</span> <span class="fu">as.integer</span>(<span class="fu">format</span>(timestamp_local, <span class="st">"%H"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb20-240"><a href="#cb20-240" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">flying =</span> <span class="fu">mean</span>(activity <span class="sc">==</span> <span class="st">"flying"</span>), <span class="at">n =</span> <span class="fu">n</span>(),</span>
+<span id="cb20-241"><a href="#cb20-241" aria-hidden="true" tabindex="-1"></a>            <span class="at">.by =</span> <span class="fu">c</span>(individual_local_identifier, hour)) <span class="sc">|&gt;</span></span>
+<span id="cb20-242"><a href="#cb20-242" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;=</span> <span class="dv">50</span>)</span>
+<span id="cb20-243"><a href="#cb20-243" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(daily, <span class="fu">aes</span>(hour, <span class="dv">100</span> <span class="sc">*</span> flying, <span class="at">colour =</span> individual_local_identifier)) <span class="sc">+</span></span>
+<span id="cb20-244"><a href="#cb20-244" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb20-245"><a href="#cb20-245" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"hour of the day (local time)"</span>, <span class="at">y =</span> <span class="st">"fixes flying (%)"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb20-246"><a href="#cb20-246" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span>
+<span id="cb20-247"><a href="#cb20-247" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-248"><a href="#cb20-248" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-249"><a href="#cb20-249" aria-hidden="true" tabindex="-1"></a>**One day in detail.** @fig-hmm-day shows ground speed and flight height of one day with the estimated state.</span>
+<span id="cb20-250"><a href="#cb20-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-253"><a href="#cb20-253" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-254"><a href="#cb20-254" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-hmm-day</span></span>
+<span id="cb20-255"><a href="#cb20-255" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Ground speed and flight height of one bird during one day (the day with most flying model fixes of the first individual), coloured by the estimated state."</span></span>
+<span id="cb20-256"><a href="#cb20-256" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 5</span></span>
+<span id="cb20-257"><a href="#cb20-257" aria-hidden="true" tabindex="-1"></a>ind <span class="ot">&lt;-</span> tracks<span class="sc">$</span>individual_local_identifier[<span class="dv">1</span>]</span>
+<span id="cb20-258"><a href="#cb20-258" aria-hidden="true" tabindex="-1"></a>day <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb20-259"><a href="#cb20-259" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(individual_local_identifier <span class="sc">==</span> ind, activity <span class="sc">==</span> <span class="st">"flying"</span>, activity_source <span class="sc">==</span> <span class="st">"hmm"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-260"><a href="#cb20-260" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">date =</span> <span class="fu">as.Date</span>(timestamp_local)) <span class="sc">|&gt;</span></span>
+<span id="cb20-261"><a href="#cb20-261" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(n, <span class="at">n =</span> <span class="dv">1</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-262"><a href="#cb20-262" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(date)</span>
+<span id="cb20-263"><a href="#cb20-263" aria-hidden="true" tabindex="-1"></a>one_day_long <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb20-264"><a href="#cb20-264" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(individual_local_identifier <span class="sc">==</span> ind, <span class="fu">as.Date</span>(timestamp_local) <span class="sc">==</span> day) <span class="sc">|&gt;</span></span>
+<span id="cb20-265"><a href="#cb20-265" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(timestamp_local, activity,</span>
+<span id="cb20-266"><a href="#cb20-266" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">ground speed (m/s)</span><span class="st">`</span> <span class="ot">=</span> ground_speed, <span class="st">`</span><span class="at">flight height (m)</span><span class="st">`</span> <span class="ot">=</span> flight_height) <span class="sc">|&gt;</span></span>
+<span id="cb20-267"><a href="#cb20-267" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(<span class="st">`</span><span class="at">ground speed (m/s)</span><span class="st">`</span>, <span class="st">`</span><span class="at">flight height (m)</span><span class="st">`</span>), <span class="at">names_to =</span> <span class="st">"variable"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-268"><a href="#cb20-268" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">variable =</span> <span class="fu">factor</span>(variable, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"ground speed (m/s)"</span>, <span class="st">"flight height (m)"</span>)))</span>
+<span id="cb20-269"><a href="#cb20-269" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(one_day_long, <span class="fu">aes</span>(timestamp_local, value)) <span class="sc">+</span></span>
+<span id="cb20-270"><a href="#cb20-270" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
+<span id="cb20-271"><a href="#cb20-271" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> activity), <span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb20-272"><a href="#cb20-272" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">resting =</span> <span class="st">"darkorange"</span>, <span class="at">flying =</span> <span class="st">"steelblue"</span>)) <span class="sc">+</span></span>
+<span id="cb20-273"><a href="#cb20-273" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> variable, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb20-274"><a href="#cb20-274" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">paste</span>(ind, day), <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">colour =</span> <span class="st">"state"</span>) <span class="sc">+</span></span>
+<span id="cb20-275"><a href="#cb20-275" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span>
+<span id="cb20-276"><a href="#cb20-276" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb20-277"><a href="#cb20-277" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-278"><a href="#cb20-278" aria-hidden="true" tabindex="-1"></a>The day shows the strength of the HMM: single slow fixes within a long flight (e.g. while circling in a thermal) remain <span class="in">`flying`</span>, because the model knows that behaviour is persistent; a simple speed threshold would cut such flights into pieces. It also shows a limitation: resting heights of about 50 m in this bird reflect the bias of the barometric heights (chapter 6, step 5) rather than the true perch height.</span>
+<span id="cb20-279"><a href="#cb20-279" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-280"><a href="#cb20-280" aria-hidden="true" tabindex="-1"></a><span class="fu">## Result</span></span>
+<span id="cb20-281"><a href="#cb20-281" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-282"><a href="#cb20-282" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Column <span class="pp">|</span> Meaning <span class="pp">|</span></span>
+<span id="cb20-283"><a href="#cb20-283" aria-hidden="true" tabindex="-1"></a><span class="pp">|----|----|</span></span>
+<span id="cb20-284"><a href="#cb20-284" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`acc_mag`</span> <span class="pp">|</span> magnitude of the raw acceleration (g); only if acceleration was recorded <span class="pp">|</span></span>
+<span id="cb20-285"><a href="#cb20-285" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`activity`</span> <span class="pp">|</span> estimated state: <span class="in">`resting`</span> or <span class="in">`flying`</span> <span class="pp">|</span></span>
+<span id="cb20-286"><a href="#cb20-286" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`p_flying`</span> <span class="pp">|</span> probability that the bird was flying (0–1) <span class="pp">|</span></span>
+<span id="cb20-287"><a href="#cb20-287" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`activity_source`</span> <span class="pp">|</span> <span class="in">`hmm`</span> = fix used in the model, <span class="in">`nearest fix`</span> = state transferred from the nearest model fix <span class="pp">|</span></span>
+<span id="cb20-288"><a href="#cb20-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-289"><a href="#cb20-289" aria-hidden="true" tabindex="-1"></a>: Columns added in this chapter.</span>
+<span id="cb20-290"><a href="#cb20-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-293"><a href="#cb20-293" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb20-294"><a href="#cb20-294" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: save</span></span>
+<span id="cb20-295"><a href="#cb20-295" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(tracks, file_tracks_activity)</span>
+<span id="cb20-296"><a href="#cb20-296" aria-hidden="true" tabindex="-1"></a><span class="fu">message</span>(<span class="st">"Saved "</span>, <span class="fu">format</span>(<span class="fu">nrow</span>(tracks), <span class="at">big.mark =</span> <span class="st">","</span>), <span class="st">" fixes to "</span>, file_tracks_activity)</span>
+<span id="cb20-297"><a href="#cb20-297" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

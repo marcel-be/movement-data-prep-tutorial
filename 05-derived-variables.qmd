@@ -1,0 +1,191 @@
+# 5 Derived weather and time variables {#sec-derived}
+
+The ERA5 values added in chapter 4 are raw model output: wind as two components, heights as geopotential, temperatures in Kelvin. This chapter turns them into variables that are directly useful for movement analyses, and adds variables that describe the time of a fix:
+
+1.  **Wind:** wind speed and direction at 10 m and 100 m, and the wind speed at the hub height of wind turbines.
+2.  **Temperature lapse rate and temperature at sea level:** how fast the air cools with height. Both are needed to correct the barometric flight height in chapter 6.
+3.  **Time:** local time, day of the year, sunrise, sunset, day length and the time since sunrise.
+
+No fixes are removed in this chapter; only columns are added.
+
+```{r}
+#| label: setup
+#| warning: false
+library(dplyr, warn.conflicts = FALSE)
+library(tidyr)
+library(ggplot2)
+
+source("config.R")          # settings
+source("R/utils.R")         # helper functions ...
+load_tutorial_functions()   # ... and all other functions in R/
+
+tracks <- readRDS(file_tracks_era5)   # result of chapter 4
+```
+
+## Wind {#sec-wind}
+
+### Speed and direction
+
+ERA5 describes the wind by two **components**: `u` is the part of the wind blowing towards the east, `v` the part blowing towards the north (both in m/s; negative values mean towards the west or south). Wind speed and direction follow from simple geometry:
+
+- **speed** = $\sqrt{u^2 + v^2}$ (the length of the wind arrow),
+- **direction** = the direction the wind comes *from*, in degrees clockwise from north (0° = north wind, 90° = east wind, 270° = west wind). This is the convention of weather reports. In R it is computed as `(atan2(-u, -v) * 180 / pi) %% 360`: `atan2()` gives the angle of the wind arrow, the minus signs turn "blowing towards" into "coming from", `* 180 / pi` converts radians to degrees, and `%% 360` (the remainder after division by 360) turns negative angles into values between 0° and 360° (e.g. −90° becomes 270°).
+
+The wind direction is not used further in this tutorial, but it is kept because it is often needed in movement analyses, e.g. to compute tailwind and crosswind relative to the flight direction of the bird.
+
+How well does ERA5 describe the wind the birds actually experience? In the supplement of @becker_submitted_movement, ERA5 wind was compared with local wind measurements in the study area: during the day, ERA5 represented the local wind conditions well.
+
+### Wind at hub height
+
+Wind speed increases with height above the ground, because friction with the ground slows the air down. To estimate the wind at the hub height of wind turbines (e.g. 160 m), the **power law** is used, following @gualtieri2021era5, who extrapolated ERA5 wind with this law and compared it with measurements at tall towers:
+
+$$
+v_h = v_{100} \left(\frac{h}{100}\right)^{\alpha}
+$$
+
+where $v_{100}$ is the wind speed at 100 m and $h$ the hub height. The exponent $\alpha$ describes how strongly the wind increases with height; it depends on the roughness of the landscape and on the weather (stable air at night: large $\alpha$; well-mixed air on sunny afternoons: small $\alpha$). Instead of a fixed textbook value, $\alpha$ is computed for every fix from the two ERA5 heights:
+
+$$
+\alpha = \frac{\ln(v_{100} / v_{10})}{\ln(100 / 10)}
+$$
+
+```{r}
+#| label: wind
+tracks <- add_wind_variables(tracks,
+                             hub_height_m = hub_height_m)   # set in config.R (example: 160 m)
+```
+
+```{r}
+#| label: fig-wind
+#| fig-cap: "Wind speed at the fixes at 10 m, 100 m and hub height (ERA5). Wind increases with height above the ground."
+wind_long <- tracks |>
+  select(`10 m` = wind_speed_10m, `100 m` = wind_speed_100m, hub = wind_speed_hub) |>
+  pivot_longer(everything(), names_to = "height", values_to = "speed") |>
+  mutate(height = factor(height, levels = c("10 m", "100 m", "hub"),
+                         labels = c("10 m", "100 m", paste0(hub_height_m, " m (hub height)"))))
+ggplot(wind_long, aes(speed, colour = height)) +
+  geom_density() +
+  labs(x = "Wind speed (m/s)", y = "Density", colour = "Height above ground") +
+  theme_bw()
+```
+
+::: {.callout-important title="Adjust for your data"}
+The power law works for **any height**. The example uses 160 m, the typical hub height of modern wind turbines; set `hub_height_m` in `config.R` to the height you are interested in (e.g. the hub height of the turbines in your study area). With the helper function `wind_at_height()`, the wind can also be computed for several heights, or for a different height at every fix – for example at the **flight height of the bird**, once it has been calculated in chapter 6:
+
+``` r
+wind_at_height(tracks$wind_speed_100m, tracks$wind_shear_alpha, height_m = 50)
+```
+:::
+
+::: callout-note
+When the wind is almost calm, $\alpha$ becomes unstable (a ratio of two very small numbers) and can take extreme values. The resulting wind speed at hub height is still small and therefore of little consequence. In the example, half of all values of $\alpha$ lie between `r round(quantile(tracks$wind_shear_alpha, 0.25), 2)` and `r round(quantile(tracks$wind_shear_alpha, 0.75), 2)`.
+:::
+
+## Temperature lapse rate and temperature at sea level {#sec-lapse-rate}
+
+A barometer does not measure height but **air pressure**. Tags convert pressure into height with a formula that assumes a "standard atmosphere" – a fixed pressure and temperature at sea level and a fixed decrease of temperature with height. The real atmosphere differs from this every hour, so the barometric height has to be corrected with the actual weather (chapter 6). For this correction, three values are needed at every fix: the air pressure at sea level (`era5_msl`, from chapter 4), the **temperature at sea level** and the **lapse rate**. The last two are computed here.
+
+**Heights of the ERA5 levels.** ERA5 gives the height of the ground and of the 900 hPa pressure level as *geopotential* (m²/s²), a measure of energy rather than height. Dividing by the gravitational acceleration (9.81 m/s²) gives the *geopotential height* $H$; a tiny correction for the decrease of gravity with height, $h = r H / (r - H)$ with $r$ the Earth radius, gives the height above sea level in metres [@schaub2023height].
+
+**Lapse rate.** The lapse rate $L$ is the change of temperature with height, computed from the temperature near the ground ($T_{2m}$) and at the 900 hPa level ($T_{900}$):
+
+$$
+L = \frac{T_{900} - T_{2m}}{h_{900} - h_{ground}}
+$$
+
+Usually $L$ is negative (air gets colder with height; standard atmosphere: −0.65 °C per 100 m). Positive values occur during **inversions**, typically on clear nights and winter mornings, when cold air collects near the ground.
+
+**Temperature at sea level.** With $L$, the temperature near the ground is extrapolated down to sea level:
+
+$$
+T_0 = T_{2m} - L \cdot h_{ground}
+$$
+
+```{r}
+#| label: lapse-rate
+tracks <- add_lapse_rate(tracks,
+                         fallback = lapse_rate_fallback)   # set in config.R (example: -0.0065 K/m)
+```
+
+```{r}
+#| label: fig-lapse-rate
+#| fig-cap: "Lapse rate by local hour of the day. Inversions (positive values, above the dashed line) occur mainly at night and in the early morning; during the day the air near the ground is warm and the lapse rate strongly negative."
+ggplot(tracks, aes(factor(as.integer(format(timestamp, "%H", tz = local_tz))),
+                   lapse_rate * 100)) +
+  geom_boxplot(outlier.size = 0.3, outlier.alpha = 0.2) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_hline(yintercept = -0.65, colour = "red") +
+  labs(x = paste0("Hour of the day (", local_tz, ")"),
+       y = "Lapse rate (°C per 100 m)",
+       caption = "Red line: standard atmosphere (-0.65 °C per 100 m)") +
+  theme_bw()
+```
+
+::: {.callout-important title="Adjust for your data"}
+- Where the lapse rate cannot be computed (missing values, or the ground lies less than 100 m below the 900 hPa level), the standard value `lapse_rate_fallback` (−0.0065 K/m) is used. The function reports how often this happened (example: never).
+- **Mountains:** 900 hPa lies at about 1,000 m above sea level. If your study area is higher, choose a higher pressure level in chapter 4 (e.g. 700 hPa ≈ 3,000 m) – otherwise the fallback value would be used for many fixes.
+:::
+
+## Time variables {#sec-time}
+
+Many behaviours follow the course of the day. For a soaring bird such as the red kite, the time since sunrise matters more than the clock time, because thermals develop as the sun heats the ground.
+
+- **Local time and day of the year:** all calculations use UTC, but for plots and interpretation the local time is often more intuitive. The time zone is set in `config.R` (`local_tz`).
+- **Sunrise, sunset and day length** are computed for the position and date of every fix with the package `suncalc` (the same function as in chapter 3).
+- **Time since sunrise** in hours; negative before sunrise.
+
+```{r}
+#| label: time
+tracks <- add_time_variables(tracks,
+                             tz = local_tz)   # set in config.R (example: "CET")
+```
+
+```{r}
+#| label: fig-time-since-sunrise
+#| fig-cap: "Time since sunrise of the fixes in March and June. In June the days are much longer, so fixes reach much higher values before sunset."
+sub <- tracks |>
+  filter(format(timestamp, "%m") %in% c("03", "06")) |>
+  mutate(month = factor(format(timestamp, "%B"), levels = c("March", "June")))
+ggplot(sub, aes(time_since_sunrise_h, colour = month)) +
+  geom_freqpoly(binwidth = 0.5, linewidth = 0.8) +
+  labs(x = "Time since sunrise (h)", y = "Number of fixes", colour = NULL) +
+  theme_bw()
+```
+
+Note that the same time since sunrise means a different point of the day in different seasons: 6 h after sunrise is around noon in March, but still in the morning in June. If this matters for your question, include the day of the year (`doy`) or the day length (`day_length_h`) in your models as well.
+
+::: {.callout-important title="Adjust for your data"}
+- `local_tz`: the time zone of your study area. `"CET"` follows the Central Europe time including summer time; use e.g. `"Etc/GMT-1"` for permanent winter time. Sunrise and the time since sunrise do not depend on this setting.
+:::
+
+## Result
+
+The new columns of this chapter:
+
+| Column | Meaning | Unit |
+|----|----|----|
+| `wind_speed_10m`, `wind_speed_100m` | wind speed at 10 m and 100 m above ground | m/s |
+| `wind_dir_10m`, `wind_dir_100m` | direction the wind comes from (0 = north, 90 = east) | degrees |
+| `wind_shear_alpha` | exponent of the power law (increase of wind with height) | – |
+| `wind_speed_hub` | wind speed at `hub_height_m` above ground | m/s |
+| `height_ground_era5` | height of the ground in the ERA5 model (coarse!) | m a.s.l. |
+| `height_900hpa` | height of the 900 hPa pressure level | m a.s.l. |
+| `lapse_rate` | change of temperature with height | K/m |
+| `temp_sealevel` | air temperature extrapolated to sea level | K |
+| `timestamp_local` | date and time in the local time zone | – |
+| `doy` | day of the year (local date) | – |
+| `sunrise`, `sunset` | sunrise and sunset at the fix (UTC) | – |
+| `day_length_h` | time from sunrise to sunset | h |
+| `time_since_sunrise_h` | time since sunrise (negative before sunrise) | h |
+
+: Columns added in this chapter.
+
+::: callout-note
+`height_ground_era5` is the ground height *of the ERA5 model*, i.e. averaged over a grid cell of about 28 × 18 km. It is only used for the calculations in this chapter; the flight height above ground in chapter 6 uses a detailed terrain model (30 m).
+:::
+
+```{r}
+#| label: save
+saveRDS(tracks, file_tracks_derived)
+message("Saved ", format(nrow(tracks), big.mark = ","), " fixes to ", file_tracks_derived)
+```

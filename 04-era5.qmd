@@ -1,0 +1,233 @@
+# 4 Weather data from ERA5 {#sec-era5}
+
+Flight behaviour of soaring birds depends strongly on the weather: wind, temperature and air pressure. This chapter adds weather data to every GPS fix. The weather data come from **ERA5**, the global weather reanalysis of the European Centre for Medium-Range Weather Forecasts (ECMWF) [@hersbach2020era5]. They are provided by the Copernicus Climate Data Store as two data sets, *single levels* [@c3s2025era5single] and *pressure levels* [@c3s2025era5pressure]; cite both data sets when you use them. A reanalysis combines weather observations of the whole world with a weather model and provides a complete, consistent picture of the atmosphere:
+
+- **every hour**, from 1940 until a few days ago,
+- on a grid of **0.25° × 0.25°** (in Central Europe about 28 km north–south and 18 km east–west),
+- at the surface and at many heights in the atmosphere.
+
+The chapter has two parts:
+
+1.  **Download** the ERA5 files for the bounding box from chapter 3 (only needed for your own data; for the example data, the files already exist).
+2.  **Annotate** the fixes: interpolate the weather to the position and time of every fix.
+
+```{r}
+#| label: setup
+#| warning: false
+library(dplyr, warn.conflicts = FALSE)
+library(ggplot2)
+
+source("config.R")          # settings
+source("R/utils.R")         # helper functions ...
+load_tutorial_functions()   # ... and all other functions in R/
+
+tracks <- readRDS(file_tracks_area)   # result of chapter 3
+bbox   <- read_bbox(file_bbox)        # bounding box from chapter 3
+```
+
+## Which weather variables?
+
+The table lists the variables used in this tutorial. They are set in `config.R` (`era5_variables`).
+
+| Column | ERA5 variable | Unit in ERA5 | Used for |
+|----|----|----|----|
+| `era5_u10`, `era5_v10` | wind at 10 m above ground, east–west (u) and north–south (v) component | m/s | wind speed and direction (chapter 5) |
+| `era5_u100`, `era5_v100` | the same at 100 m above ground | m/s | wind at hub height of wind turbines (chapter 5) |
+| `era5_t2m` | air temperature 2 m above ground | K | barometric height correction (chapter 6) |
+| `era5_msl` | air pressure reduced to mean sea level | Pa | barometric height correction (chapter 6) |
+| `era5_z_surface` | geopotential of the ground surface (≈ ground height × 9.81) | m²/s² | barometric height correction (chapter 6) |
+| `era5_z_900` | geopotential of the 900 hPa pressure level (≈ 1,000 m a.s.l.) | m²/s² | temperature lapse rate (chapter 5) |
+| `era5_t_900` | air temperature at the 900 hPa pressure level | K | temperature lapse rate (chapter 5) |
+
+: ERA5 variables used in this tutorial. Units are converted where the variables are used (K → °C, Pa → hPa, geopotential → metres).
+
+**Single levels and pressure levels.** ERA5 comes as two data sets: *single levels* contain variables at or near the surface (wind at 10 m and 100 m, temperature at 2 m, ...); *pressure levels* contain variables at fixed air pressures (e.g. 900 hPa), i.e. at a certain height in the atmosphere. In `era5_variables`, `pressure_level = NA` means single level.
+
+::: {.callout-important title="Adjust for your data"}
+- **Other variables:** ERA5 offers many more variables that may matter for your species, e.g. precipitation (`total_precipitation`), the height of the atmospheric boundary layer, which limits how high thermals reach (`boundary_layer_height`), the energy available for convection (`convective_available_potential_energy`), the heat flux from the ground that drives thermals (`surface_sensible_heat_flux`) or vertical air movement on pressure levels (`vertical_velocity`). To add one, add a row to `era5_variables` in `config.R`; download and annotation then work without any other change. The CDS names of all variables are listed on the download pages of the [single levels](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=download) and [pressure levels](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels?tab=download). Example for precipitation: `file_name = "sl_surface_prec"`, `variable = "total_precipitation"`, `pressure_level = NA`, `column = "era5_precipitation"`. Note that some variables (precipitation, heat fluxes) are *accumulated* over the hour, i.e. a sum, not an instantaneous value.
+- **Other pressure level:** 900 hPa lies at about 1,000 m above sea level. For a study area in the mountains, choose a level clearly above the ground (e.g. 700 hPa ≈ 3,000 m).
+- **Wind at the flight height of high-flying species:** for birds that often fly several hundred metres or kilometres high (e.g. storks soaring in thermals or on migration), wind can be interpolated in height between several pressure levels; @safi2024era5move2 shows how. This is not part of the tutorial: red kites mostly fly below about 200 m, where the pressure levels are often below the ground or far apart, and wind at 10 m and 100 m extrapolated with the power law (chapter 5) is more accurate.
+- **Years:** for yearly files, `era5_years` must cover all years of your fixes (monthly files: taken from the fixes, see below).
+:::
+
+## Downloading ERA5 data
+
+ERA5 data are downloaded from the [Copernicus Climate Data Store (CDS)](https://cds.climate.copernicus.eu). You need a free account and your personal access token stored on your computer (see @sec-setup). The function `download_era5()` sends one request per file and saves the files in the folder `dir_era5`. There are two ways to split the data into files:
+
+|   | Yearly files (**default**) | Monthly files (optional) |
+|----|----|----|
+| File names | `ERA5_<file_name>_<year>.nc`, e.g. `ERA5_sl_wind_u_10m_2018.nc` | `ERA5_<file_name>_<year>_<month>.nc`, e.g. `ERA5_sl_wind_u_10m_2018_03.nc` |
+| Area | the bounding box from chapter 3 (study area or all fixes, plus buffer), the same for all years | one box per month, around the fixes of that month (plus buffer) |
+| Which years / months | `era5_years` in `config.R` | all months with fixes, taken from the data |
+| Number of requests | variables × years | variables × months (about 12 times more) |
+| Use for | animals that stay in one region all year (as the example) | animals that move far during the year, e.g. migratory birds |
+
+: The two ways of downloading ERA5 data. The annotation (below) works with both.
+
+In both cases, the corners of the requested area are rounded outwards to the next 0.25° grid line. This matters: if the corners are not multiples of 0.25° (e.g. 7.31° instead of 7.25°), the CDS does not deliver the original grid values but interpolates them to a grid shifted to your corners.
+
+### Yearly files (default)
+
+One file per variable and year, all for the bounding box from chapter 3:
+
+```{r}
+#| label: era5-area
+era5_area(bbox)    # north, west, south, east in degrees
+```
+
+```{r}
+#| label: era5-download
+#| eval: false
+download_era5(variables = era5_variables,   # set in config.R (example: 9 variables)
+              years     = era5_years,       # set in config.R (example: 2018:2020)
+              area      = era5_area(bbox),
+              dir       = dir_era5)         # set in config.R (example: data/example/era5)
+```
+
+::: {.callout-note title="Example data: you can skip the download"}
+The ERA5 files for the example (Hesse bounding box, 2018–2020) already exist in `data/example/era5/`, so the download chunk above does not have to be run. With your own data, you run it exactly as shown.
+:::
+
+### Monthly files (optional)
+
+::: {.callout-note title="Optional step: only for animals that move far"}
+If the positions of your animals shift strongly during the year – e.g. **migratory birds** that breed in Germany and winter in Spain – the bounding box of all fixes covers half of Europe, and the yearly files contain this whole area for every month, although the birds use only a small part of it at a time. Monthly files contain only the area around the fixes of each month.
+
+- **Advantage:** much smaller files, and much less data in total.
+- **Price:** about 12 times more requests. Every request waits in the CDS queue, so the whole download can take **longer** than with yearly files.
+
+For animals that stay in one region all year (such as the example data after clipping to Hesse), keep the yearly files: the area hardly gets smaller, but there are many more requests. If you skip this step, nothing changes.
+:::
+
+`era5_months()` lists the months with fixes and computes the area of each month (fixes of the month plus `bbox_buffer_km`); `download_era5()` then downloads one file per variable and month:
+
+```{r}
+#| label: era5-download-monthly
+#| eval: false
+months <- era5_months(tracks, buffer_km = bbox_buffer_km)   # set in config.R (example: 30 km)
+months                                                        # one row per month: year, month, area
+download_era5(variables = era5_variables,   # set in config.R (example: 9 variables)
+              months    = months,
+              dir       = dir_era5)         # set in config.R (example: data/example/era5)
+check_era5_files(era5_variables, dir = dir_era5, months = months)
+```
+
+### Downloading your own data
+
+::: {.callout-important title="Adjust for your data: downloading your own ERA5 files"}
+1.  Create a CDS account, store your access token and accept the ERA5 licences (@sec-setup).
+2.  In `config.R`, set `use_example_data <- FALSE`. The ERA5 folder `dir_era5` then switches automatically from `data/example/era5` to **`data/raw/era5`**, where the downloaded files are saved. (To use another folder, change `dir_era5` in `config.R`, section 7.)
+3.  If needed, change the variables in `era5_variables` in `config.R` (see above).
+4.  Run chapter 3 first. Its result decides the area: the fixes (`tracks`) and, for yearly files, the bounding box (`bbox`: around the study area if you clipped the data, otherwise around all fixes).
+5.  **Yearly files:** in `config.R`, set `era5_years` to the years of your fixes, then run the chunk `era5-download`. **Monthly files:** nothing to set – years, months and areas are taken from the fixes; run the chunk `era5-download-monthly`.
+6.  Nothing else has to be changed: the annotation below reads the files from the same folder and finds yearly and monthly files by their names.
+:::
+
+::: {.callout-important title="The download takes several hours"}
+Even for a small region such as the example bounding box, **expect the download to take several hours**. Requests to the CDS are put in a **queue**; depending on how busy the CDS is, each request waits from a few minutes to several hours before the data are delivered (in our test, about 10–15 minutes per file). The example needs 9 variables × 3 years = 27 requests, so plan for a few hours up to a day – e.g. start it in the evening and let it run overnight.
+
+With monthly files, there are about 12 times more requests (e.g. 9 variables × 36 months = 324), but each is small (in our test, one monthly file for the example area was delivered in less than a minute; this depends on how busy the CDS is).
+
+You do not have to watch it: files that already exist are skipped, so if R is closed or the connection breaks, simply run `download_era5()` again. Failed requests are repeated automatically after a pause.
+
+The size of the files grows with the area and the number of years: the 27 files for the Hesse bounding box need about 100 MB, the same files for the whole range of the example birds (Spain to Germany) about 4 GB. This is why the bounding box should be as small as your question allows (chapter 3).
+:::
+
+::: {.callout-tip title="You already have ERA5 files for a larger region?"}
+If you have downloaded ERA5 files for a larger area before (in the format above), you do not need to download again. Either put them into `dir_era5` – the annotation reads only the part it needs – or cut them to your bounding box with `crop_era5_files()`. If the large files are on the original 0.25° grid, the result is identical to a new download; if not, the function tells you (the values then differ slightly from the original grid values, typically by a few hundredths of a m/s or K):
+
+```{r}
+#| label: era5-crop
+#| eval: false
+crop_era5_files(in_files = list.files("path/to/large/files", pattern = "\\.nc$",
+                                      full.names = TRUE),
+                area     = era5_area(bbox),
+                out_dir  = dir_era5)
+```
+:::
+
+Before annotating, check that all files are there:
+
+```{r}
+#| label: tbl-era5-files
+#| tbl-cap: "ERA5 files of the example."
+check_era5_files(era5_variables, era5_years, dir_era5)
+```
+
+## Annotating the fixes
+
+ERA5 gives one value per grid point and full hour. A GPS fix, however, lies somewhere between four grid points and somewhere between two full hours. Its weather is therefore **interpolated**:
+
+- **in space – bilinear:** the value at the fix is the weighted mean of the four surrounding grid points; the closer a grid point, the higher its weight.
+- **in time – linear:** the value is computed for the full hour before and the full hour after the fix and weighted by the time to these hours. A fix at 12:15 gets ¾ of the 12:00 value and ¼ of the 13:00 value.
+
+Interpolating in time matters: within an hour, temperature can change by more than 1 °C and wind speed by several m/s. Simply taking the value of the nearest or the next full hour would shift the weather by up to an hour.
+
+`annotate_era5()` does this for all variables. It reads only the part of each file that is needed (the grid points around the fixes, the hours around the fixes), so even large data sets are processed within minutes.
+
+The approach follows the ERA5 workflow of @safi2024era5move2 (for `move2` objects). The same download and annotation code is also available as stand-alone scripts for plain tables (CSV files), independent of this tutorial [@becker2026era5annotation].
+
+```{r}
+#| label: annotate
+tracks <- annotate_era5(tracks,
+                        variables  = era5_variables,    # set in config.R (example: 9 variables)
+                        dir        = dir_era5,          # set in config.R (example: data/example/era5)
+                        workers    = era5_workers,      # set in config.R (example: 1)
+                        chunk_days = era5_chunk_days)   # set in config.R (example: 31 days)
+```
+
+The units of the new columns, as stored in the ERA5 files, and the number of fixes without a value:
+
+```{r}
+#| label: tbl-era5-units
+#| tbl-cap: "New ERA5 columns, their units and the number of fixes without a value."
+attr(tracks, "era5_units")
+```
+
+Fixes without a value lie outside the ERA5 files in space (bounding box too small) or time (a year missing). In the example, every fix has a value.
+
+::: {.callout-important title="Adjust for your data: large areas and memory"}
+The files are read in blocks: for each block of `era5_chunk_days` days (default 31), only the rectangle of grid points around the fixes of that block is read. The memory needed per block is
+
+*grid points east–west × grid points north–south × hours × 8 bytes*,
+
+e.g. less than 1 MB for Hesse, about 50 MB for Spain to Germany and about 250 MB for the whole of Europe (281 × 153 grid points, 31 days). This works on a normal computer. If R stops with an error about memory ("cannot allocate vector"), reduce `era5_chunk_days` in `config.R` (e.g. to 7); smaller blocks only take a little longer.
+
+**Parallel processing:** with `era5_workers` larger than 1, several variables are processed at the same time (package `future`). For the example this is not needed (it takes well under a minute). For millions of fixes, 2–4 workers can save time – but each worker needs its own memory, so the memory per block is multiplied by the number of workers.
+:::
+
+### Plausibility check
+
+A quick look at the values shows whether the annotation worked. Temperatures are converted from Kelvin to °C here only for the plot:
+
+```{r}
+#| label: fig-era5-temp
+#| fig-cap: "Air temperature at 2 m (ERA5) at the fixes of one individual over one year. The seasonal course and the daily fluctuations are clearly visible."
+one <- tracks |>
+  filter(individual_local_identifier == individual_local_identifier[1],
+         format(timestamp, "%Y") == format(timestamp[1], "%Y"))
+ggplot(one, aes(timestamp, era5_t2m - 273.15)) +
+  geom_point(size = 0.3, alpha = 0.3) +
+  labs(x = NULL, y = "Temperature at 2 m (°C)",
+       title = paste(one$individual_local_identifier[1], format(one$timestamp[1], "%Y"))) +
+  theme_bw()
+```
+
+```{r}
+#| label: tbl-era5-summary
+#| tbl-cap: "Summary of the annotated weather variables (original ERA5 units)."
+tracks |>
+  reframe(statistic = c("minimum", "median", "maximum"),
+          across(all_of(era5_variables$column),
+                 function(x) round(quantile(x, c(0, 0.5, 1), na.rm = TRUE), 1)))
+```
+
+## Saving the result
+
+```{r}
+#| label: save
+saveRDS(tracks, file_tracks_era5)
+message("Saved ", format(nrow(tracks), big.mark = ","), " fixes to ", file_tracks_era5)
+```
+
+Chapter 5 derives further variables from these columns: wind speed and direction, wind at the hub height of wind turbines, the temperature lapse rate, and the time since sunrise.

@@ -1,0 +1,152 @@
+# 0 Introduction {#sec-introduction}
+
+## Prepare tracking data
+
+Raw GPS data straight from a tag are not ready for analysis. They contain technical artefacts (duplicated rows, missing positions, positions that are kilometres off), they are recorded at irregular intervals, and they lack the environmental information we want to relate movement to – wind, temperature, terrain, land cover. Each of these problems has to be solved before statistical models make sense, and each solution involves decisions that influence the results.
+
+This tutorial makes these steps and decisions transparent and reusable. It was written for a study on red kites in Hesse, and the data preparation follows the methods of this study [@becker_submitted_movement]. @sec-how-to-cite.
+
+## The background: large birds and human infrastructure {#sec-background}
+
+Wind turbines, power lines and other tall structures are a growing threat to many large birds. Birds can collide with rotor blades or wires, and wind farms can act as **barriers** that birds avoid, so that they lose access to foraging areas or must take detours. Soaring birds such as raptors, storks and vultures are particularly affected: they are large and not very manoeuvrable, they often spend much of their flight time at the height of rotor blades, and they rely on wind and rising air (thermals) to fly efficiently. So they might use the same area (vertical and horizontal) that is attractive for wind energy.
+
+To judge such risks – and to plan measures that reduce them, such as stopping turbines at certain times or keeping some areas free of turbines – we need to know **when, where and under which conditions a bird is in the air at a dangerous height**. A GPS tag records where a bird was, but none of the following directly:
+
+- **Is the bird flying?** A bird perched on a tree or sitting on its nest cannot collide with a rotor. Tags do not record "flying" or "not flying"; this behaviour has to be inferred from data such as speed, height and acceleration (chapter 8). If the behaviour of tagged animals has been observed, supervised machine learning can be trained with these observations; without such observations, as in the example, unsupervised models such as hidden Markov models are used [@wang2019behaviour].
+- **How high?** Collision risk depends on the height *above the ground*, which is calculated from GPS or barometric height and a terrain model (chapter 6).
+- **Under which conditions?** Wind, temperature and time of day determine where and when birds fly (chapters 4 and 5), and land cover describes their habitat usage (chapter 7).
+
+The chapters of this tutorial add this information to every GPS position. The red-kite study used it to describe how flight activity and flight height change with wind speed and time of day and year.
+
+## Which animals and questions is it for? {#sec-scope}
+
+The tutorial is built for **large birds tagged with GPS tags**, ideally with a barometric sensor and an accelerometer, as used in many current studies. The red kite is only the example; the same workflow fits other raptors, storks, cranes, vultures or large waterbirds whose flight behaviour is studied in relation to wind farms, power lines or other infrastructure. It is equally useful for questions without a collision context, e.g. how weather or landscape affect flight activity and flight height or how birds use different habitats.
+
+The workflow can very probably be transferred to **bats with GPS tags** as well. Most of it also works for **terrestrial mammals**, if the settings are adapted with care: for example a lower speed threshold in the cleaning step (chapter 2), weather and time variables such as temperature or day length (chapters 4 and 5), and other behavioural states in the hidden Markov model, e.g. resting / foraging / travelling (chapter 8). The flight-height chapter (chapter 6) is not needed for them.
+
+The weather data (ERA5) cover the whole globe. The land-cover map (CLCplus) and the terrain model used for flight height cover Europe only; chapters 6 and 7 explain what to change for other regions.
+
+## This tutorial, move2 and MoveApps {#sec-move2-moveapps}
+
+Several steps of this tutorial also exist elsewhere: the R package `move2` [@kranstauber2024move2] offers basic functions for tracking data (e.g. time lags, distances and speeds between fixes, joining data by the closest time), and the online platform [MoveApps](https://www.moveapps.org) [@koelzsch2022moveapps] offers ready-made "Apps" for many tasks without programming (e.g. removing outliers, filtering by season, adding sunrise and sunset, elevation or land cover), which can be chained to workflows. Both work with *move2 objects*.
+
+We use `move2` wherever it fits, e.g. to download data from Movebank (chapter 2) and to assign the behavioural states to all fixes (chapter 8). In addition, you can move your data between this tutorial and `move2` / MoveApps at any point:
+
+- `from_move2()` converts a move2 object (e.g. the result of a MoveApps workflow) into the table format used in this tutorial (chapter 2, route C).
+- `as_move2()` converts the table of any chapter into a move2 object, which you can analyse further with `move2` or load into MoveApps. Chapter 9 saves the final data set in this format as well.
+
+Distances and speeds are computed with the same Earth radius as in `move2`. For several steps, however, we deliberately use our own solutions, because the questions of this tutorial need more than the general-purpose tools offer: for example, a burst thinning that guarantees a minimum time between fixes, the combination of duplicated rows, a barometric flight height corrected with ERA5 weather and calibrated per tag, or a detailed land-cover map (10 m). The chapters explain the reasons where it matters.
+
+## The workflow at a glance
+
+```{mermaid}
+%%| fig-width: 6.5
+flowchart TD
+  A["2 Import & cleaning<br/><small>standard schema, duplicates,<br/>invalid positions, speed filter,<br/>(optional) burst thinning</small>"]
+  B["3 Study area & period<br/><small>OPTIONAL: clip to study area,<br/>season, daytime; bounding box</small>"]
+  C["4 ERA5 weather<br/><small>download & annotate</small>"]
+  D["5 Derived variables<br/><small>wind at hub height, lapse rate,<br/>time since sunrise, day length</small>"]
+  E["6 Flight height<br/><small>height references, barometric<br/>correction, height above ground</small>"]
+  F["7 Land cover<br/><small>CLCplus Backbone</small>"]
+  G["8 Flight activity<br/><small>hidden Markov model</small>"]
+  H["9 Study-specific filters<br/>& export"]
+  A --> B --> C --> D --> E --> F --> G --> H
+```
+
+Chapter 1 (setup) prepares your computer for all of this. Each chapter reads the result of the previous one from the folder `data/processed/` and writes its own result there, so you can stop after any chapter and continue later.
+
+## One data format for all chapters: the standard schema {#sec-standard-schema}
+
+Tracking data come with very different column names, depending on the device manufacturer and on where you downloaded them. To keep the functions in this tutorial simple, **all chapters expect the same column names**. We use the attribute names of [Movebank](https://www.movebank.org), written with underscores. A Movebank CSV export writes them with hyphens and colons (e.g. `location-long`, `bar:barometric-height`); chapter 2 replaces these by underscores automatically (`location_long`, `bar_barometric_height`). The R package `move2` uses the same names, but stores the coordinates in a special geometry column; the import functions of chapter 2 write them into the columns `location_long` and `location_lat`. If your data come from Movebank, you therefore have (almost) nothing to do.
+
+| Standard column | Meaning | Needed? |
+|----|----|----|
+| `individual_local_identifier` | ID of the animal | required |
+| `tag_local_identifier` | ID of the transmitter | required |
+| `timestamp` | date and time of the fix, in UTC | required |
+| `location_long` | longitude in decimal degrees (WGS84, EPSG:4326) | required |
+| `location_lat` | latitude in decimal degrees (WGS84, EPSG:4326) | required |
+| `ground_speed` | speed over ground reported by the tag, m/s | optional |
+| `height_above_msl` | GPS height above mean sea level, m | chapter 6 (optional) |
+| `height_above_ellipsoid` | GPS height above the WGS84 ellipsoid, m | chapter 6 (optional) |
+| `bar_barometric_height` | barometric height as reported by the tag, m | chapter 6 (optional) |
+| `bar_barometric_pressure` | air pressure measured by the tag, hPa | chapter 6 (optional) |
+| `acceleration_raw_x`, `_y`, `_z` | raw acceleration values | chapter 8 (optional) |
+
+: The standard schema. Your data need the five required columns; the others are used by later chapters if they exist.
+
+Not every tag delivers every optional column: depending on the manufacturer, the GPS height refers to sea level or to the ellipsoid, the barometer reports a height, a pressure, both or nothing, and acceleration data may be stored separately. Chapter 2 shows the differences between some common manufacturers (@sec-manufacturers).
+
+::: {.callout-warning title="Same name, different meaning: always check your values"}
+A standard column name does not guarantee that the values mean the same thing. Between studies and tag types, we found columns in another **unit** than stated (ground speed in km/h instead of m/s), heights with another **reference** than the column name says (height above sea level labelled as height above the ellipsoid) and **placeholders** instead of missing values (0 m barometric height for every fix of tags without a barometer). Such errors produce no error message, only wrong results. Check your data with the tests in chapter 2 (@sec-ground-speed-check) and chapter 6 (@sec-height-check), and compare the values of different tag types.
+:::
+
+If your columns are called differently, you do **not** have to rename them in your file. Instead, you tell the tutorial once, in `config.R`, which of your columns corresponds to which standard column (see @sec-column-mapping). All other columns of your data are kept and passed on unchanged.
+
+::: {.callout-important title="Adjust for your data"}
+Fill in the column mapping (`column_map`) in `config.R` if your data are not a Movebank export. A missing required column stops the import with a message that tells you which column is missing. To fill in the mapping, look once at the column names of your file, e.g. with `names(read.csv("your_file.csv", nrows = 1, check.names = FALSE))`. Movebank data (download or CSV export) need no mapping.
+:::
+
+### The transmitter table `tags.csv`
+
+Some information belongs to a transmitter rather than to a single fix – for example, which height reference the GPS height refers to. This information is collected in a small table, `tags.csv`, with one row per transmitter:
+
+| Column | Meaning |
+|----|----|
+| `tag_local_identifier` | transmitter ID (must match the tracking data) |
+| `height_reference` | does the device report GPS height above mean sea level (`"msl"`) or above the ellipsoid (`"ellipsoid"`)? (check the manual of your device) |
+| `msl_geoid` | optional: which geoid the "sea level" height is based on, e.g. `"EGM96"` (check the manual of your device) |
+| `device_error` | optional: height error of the device known from a test run (see chapter 6) |
+
+: Columns of the transmitter table.
+
+The example file contains the three red-kite transmitters. The height columns are explained in detail in chapter 6. In the same way, information on the animals (sex, age) is kept in `individuals.csv`, one row per animal (chapter 9).
+
+You fill in both tables yourself, before you run the chapters: they hold knowledge about your study that is not (reliably) contained in the tracking data. They are kept in the project folder next to `config.R`, not in `data/`, because they are settings rather than data: they are small, contain no positions and are part of the GitHub repository. If your data are on Movebank, the *reference data* of your study (one row per deployment, downloadable from the study page) contain some of this information, e.g. `animal_sex`, `animal_life_stage` or `tag_manufacturer_name`, and can be used to fill in the tables. They usually do not say which height reference the GPS height uses; check the manual of your device for that.
+
+## The example data {#sec-example-data-overview}
+
+All chapters are illustrated with real data of **three red kites** (`kite_1`, `kite_2` and `kite_3`) tagged in **Hesse, Germany**, with Ornitela GPS tags that also record barometric height and acceleration. The data cover 2018–2020, with a position mostly every 5 minutes – about 338,000 positions in total. About half of them lie outside Hesse, on migration and in the wintering areas in Spain. In addition, the example data contain the environmental data needed for Hesse (weather, terrain model, land cover) and a test run of the three tags. To protect the nest sites, the positions were moved by a few kilometres and the heights adjusted to the terrain, so that flight heights above ground, distances and speeds are unchanged (see the note on the [welcome page](index.qmd)). Chapter 1 shows how to download the data (@sec-example-data).
+
+## Where to find the code of the functions {#sec-function-code}
+
+The chapters call functions such as `filter_speed_iterative()` or `add_ground_height()`. Their code is in the folder `R/`, one file per topic, and every function starts with a short description of what it does and what its arguments mean. You can copy and adapt them for other questions.
+
+| File in `R/` | Functions for |
+|----|----|
+| `import.R` | reading CSV files, Movebank download, column mapping (chapter 2) |
+| `cleaning.R` | duplicates, invalid positions, speed filter, burst thinning (chapter 2) |
+| `move2_bridge.R` | conversion from and to move2 objects (chapters 2, 9) |
+| `study_area.R` | study area, period, daylight, bounding box (chapter 3) |
+| `era5.R`, `era5_annotation.R` | ERA5 download and annotation (chapter 4) |
+| `derived.R` | wind, lapse rate, time variables (chapter 5) |
+| `flight_height.R` | height references, barometric correction, calibration, flight height (chapter 6) |
+| `land_cover.R` | CLCplus download and annotation (chapter 7) |
+| `hmm.R` | hidden Markov model (chapter 8) |
+| `filters_export.R` | study-specific filters and export (chapter 9) |
+| `utils.R`, `example_data.R` | helper functions, download of the example data |
+
+: Files with the functions of this tutorial.
+
+The quickest way to a function in RStudio: place the cursor on the function name in a script and press **F2**, or press **Ctrl + .** and type the name of the function. RStudio opens the file at the right line.
+
+## How to adapt this tutorial to your own data
+
+1.  **Put your settings in `config.R`.** Paths, the column mapping, thresholds (e.g. maximum plausible speed), years, study area – everything you are likely to change is collected there and marked with `# >>> ADJUST:`.
+2.  **Look for the [red boxes]{style="color:red;"}** ("Adjust for your data") in the chapters. They explain what to consider for your species or device.
+3.  **Decide on optional steps** ([blue boxes]{style="color:blue;"}). Each optional step explains what happens if you skip it.
+4.  **Run the chapters in order.** Run the plain R scripts in `scripts/` one after the other (see chapter 1), or render the whole tutorial.
+
+::: {.callout-tip title="Folder structure"}
+```         
+config.R              your settings
+tags.csv              your transmitter table
+individuals.csv       your table of animals (sex, age; chapter 9)
+R/                    functions used by the chapters (see above)
+scripts/              each chapter as a plain R script
+data/example/         example data (download, see chapter 1)
+data/raw/             your own raw data
+data/processed/       results of each chapter
+data/final/           final data set (chapter 9)
+```
+:::

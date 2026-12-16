@@ -1,0 +1,395 @@
+# 2 Import and cleaning {#sec-import-cleaning}
+
+This chapter turns the raw tracking data into a clean data set with one row per GPS fix:
+
+1.  import the data (from Movebank or a CSV file),
+2.  bring the columns into the standard schema,
+3.  merge duplicated rows,
+4.  remove fixes with invalid positions,
+5.  remove positions that would require an impossible flight speed,
+6.  *optional:* thin out high-frequency "bursts" so that fixes are at least a minimum time apart.
+
+After each step the number of removed rows is printed, and at the end of the chapter a table summarises all steps.
+
+```{r}
+#| label: setup
+#| warning: false
+library(dplyr, warn.conflicts = FALSE)
+library(ggplot2)
+
+source("config.R")          # settings
+source("R/utils.R")         # helper functions ...
+load_tutorial_functions()   # ... and all other functions in R/
+```
+
+## Importing the data
+
+There are three ways to get your data into R. Choose **one** of them with the setting `data_source` in `config.R`.
+
+### Route A: download directly from Movebank
+
+If your data are stored in Movebank, the package `move2` [@kranstauber2024move2] downloads them directly. This always gives you the latest version of the data, including outlier flags set in Movebank. You need a Movebank account and your credentials stored as described in @sec-setup.
+
+```{r}
+#| label: import-movebank
+#| eval: false
+# >>> ADJUST:
+# All settings are in config.R, section 3 (study ID, animals, time window,
+# columns).
+tracks <- download_movebank_study(
+  study_id    = movebank_study_id,
+  individuals = movebank_individuals,   # NULL = all animals
+  start       = movebank_start,         # NULL = no limit
+  end         = movebank_end,
+  attributes  = movebank_attributes,    # only the columns we need
+  cache_dir   = movebank_cache_dir,     # downloaded data are saved here
+  refresh     = movebank_refresh
+)
+```
+
+This tutorial uses route B (as example data is provided), so this chunk does not have to be run for the example. For your own data, set `data_source <- "movebank"` and the study settings in `config.R` (section 3) and run it as shown. The function returns exactly the same structure as route B, so all following steps stay the same.
+
+::: {.callout-important title="Adjust for your data: large Movebank studies"}
+Movebank studies can contain millions of fixes (several GB). To keep the download small and safe, `download_movebank_study()`
+
+- downloads **only the animals, the time window and the columns** you choose in `config.R` (`movebank_individuals`, `movebank_start`, `movebank_end`, `movebank_attributes`). Leaving out unneeded columns (battery, magnetometer, ...) alone often reduces the download a lot;
+- downloads **one animal at a time** and saves each one in `data/raw/movebank_<study ID>/`. The next time you run the chapter, these files are read instead of downloading again. If the connection breaks, simply run the code again: animals that are already saved are skipped;
+- **tries again automatically** (up to 4 times, with increasing pauses) when the Movebank server is busy ("server overloaded", "timeout").
+
+If you want fresh data from Movebank, or you change the animals, the time window or the columns, set `movebank_refresh <- TRUE` once (or delete the folder). Fixes that are not assigned to an animal in Movebank (no "deployment") are not downloaded.
+:::
+
+### Route B: read a CSV file (used for the example data)
+
+Any CSV file with one row per fix can be read – a Movebank export or a file exported from the software of your tag manufacturer.
+
+```{r}
+#| label: import-csv
+if (data_source == "movebank") {   # set in config.R (example: "csv")
+  # Route A (see above) - needs a Movebank login
+  tracks <- download_movebank_study(
+    study_id = movebank_study_id, individuals = movebank_individuals,
+    start = movebank_start, end = movebank_end,
+    attributes = movebank_attributes,
+    cache_dir = movebank_cache_dir, refresh = movebank_refresh)
+} else if (data_source == "move2") {
+  # Route C (see below) - a move2 object, e.g. from MoveApps
+  tracks <- from_move2(readRDS(file_tracks_move2))
+} else {
+  # Route B - CSV file
+  tracks <- read_tracking_csv(
+    file             = file_tracks_csv,   # set in config.R (example: data/example/00_RMdata.csv)
+    column_map       = column_map,        # set in config.R (example: Movebank export names)
+    tz               = timestamp_tz,      # set in config.R (example: "UTC")
+    timestamp_format = timestamp_format   # set in config.R (example: NULL = detected automatically)
+  )
+}
+```
+
+Which route is used is decided by `data_source` in `config.R` (`"csv"` for the example data). The function `read_tracking_csv()` does four things for you:
+
+- it **cleans the column names**: lower case, and `-`, `:` and `.` replaced by `_`. The Movebank column `bar:barometric-height` becomes `bar_barometric_height`, for example.
+- it **renames your columns to the standard schema** using `column_map` (see below).
+- it makes sure the timestamp is a date-time in **UTC**.
+- it **sorts** the data by individual and time. This order is essential for everything that follows: speeds and time lags are always computed between a fix and the one before it.
+
+### Route C: continue with data from move2 or MoveApps {#sec-move2-input}
+
+If your data have already been processed with the R package `move2` or in a workflow on [MoveApps](https://www.moveapps.org) [@koelzsch2022moveapps], they are a *move2 object*: the same table of fixes, but with the coordinates stored as a point geometry and the information on the animals in a separate table. Save such an object with `saveRDS()` (MoveApps lets you download the output of a workflow as an `.rds` file), set `data_source <- "move2"` and `file_tracks_move2` in `config.R`, and the chunk above reads it with `from_move2()`:
+
+```{r}
+#| label: import-move2
+#| eval: false
+tracks <- from_move2(readRDS(file_tracks_move2))   # set in config.R
+```
+
+`from_move2()` writes the coordinates back into `location_long` and `location_lat`, names the time column `timestamp`, turns values with units (e.g. ground speed in m/s) into plain numbers and adds the information on the animals to every fix. Column names are cleaned as for a CSV file, so a move2 object from Movebank needs no column mapping either. The opposite direction, `as_move2()`, turns the table of any chapter into a move2 object, so you can switch to `move2` or MoveApps after any chapter; chapter 9 exports the final data set in this format as well.
+
+### Mapping your columns to the standard schema {#sec-column-mapping}
+
+All chapters expect the column names of the standard schema (see @sec-standard-schema). In `config.R`, the vector `column_map` tells the tutorial which of your columns is which. Standard names stand on the left, your names on the right:
+
+``` r
+column_map <- c(
+  individual_local_identifier = "individual-local-identifier",
+  tag_local_identifier        = "tag-local-identifier",
+  timestamp                   = "timestamp",
+  location_long               = "location-long",
+  location_lat                = "location-lat",
+  ...
+)
+```
+
+::: {.callout-important title="Adjust for your data"}
+If your file is not a Movebank export, replace the names on the right by your own column names, e.g. `individual_local_identifier = "bird_id"` or `location_long = "Longitude"`. Only the first five columns are required. Optional columns that are not in your data are skipped with a message, so you do not have to delete those lines. If your timestamps are not in UTC, set `timestamp_tz` (e.g. `"Europe/Berlin"`); if they are not written as `2019-05-17 14:03:00`, set `timestamp_format` (e.g. `"%d.%m.%Y %H:%M:%S"`).
+:::
+
+### Differences between tag manufacturers {#sec-manufacturers}
+
+Movebank translates the data of all manufacturers into one vocabulary: the same quantity always gets the same name. But not every tag **measures** the same quantities. The table shows what we found in a red-kite study with tags of three manufacturers (GPS rows in Movebank, models of 2016–2021):
+
+| Standard column | Ornitela | Anitra | e-obs |
+|------------------|------------------|------------------|------------------|
+| `height_above_msl` | yes | – | – |
+| `height_above_ellipsoid` | – | yes | yes |
+| `bar_barometric_height` | yes | yes | – |
+| `bar_barometric_pressure` | – | yes | – (older models without barometer) |
+| `acceleration_raw_x/y/z` | yes | yes | separate sensor, stored as bursts |
+| `ground_speed` | yes | yes (most fixes) | yes |
+
+: Columns delivered by three tag manufacturers (example study; other models may differ).
+
+What this means for the following chapters:
+
+- **GPS height** refers either to sea level or to the ellipsoid. Enter the reference of each transmitter in `tags.csv`; chapter 6 converts both to the same reference. The column name is not always correct: chapter 6 shows how to check it (@sec-height-check).
+- **Barometer:** chapter 6 can use a barometric height or a barometric pressure. Tags without a barometer can still be used, but flight height then relies on GPS height only. Some tags without a working barometer report the same value (e.g. 0 m) for every fix; chapter 6 treats such values as missing.
+- **Acceleration** is optional (chapter 8). e-obs stores acceleration as a separate sensor in bursts (many values in one cell); preparing these data is not covered in this tutorial.
+- Some names differ between the Movebank CSV export and the Movebank download interface (e.g. `bar:barometric-height` vs `barometric_height`). The tutorial renames such known alternatives automatically (`column_aliases` in `R/import.R`).
+
+::: {.callout-important title="Adjust for your data"}
+Check which columns your own study contains before you start. For a Movebank study:
+
+```{r}
+#| label: list-movebank-columns
+#| eval: false
+move2::movebank_retrieve("study_attribute", study_id = movebank_study_id,
+                         sensor_type_id = "gps")$short_name
+```
+
+A column in this list is not necessarily filled for every animal – a study with several tag types contains the columns of all of them. After the import, `check_standard_schema()` (below) tells you which optional columns are available.
+:::
+
+Now check that all required columns are there:
+
+```{r}
+#| label: check-schema
+check_standard_schema(tracks)
+```
+
+```{r}
+#| label: first-look
+dim(tracks)
+count(tracks, individual_local_identifier, tag_local_identifier)
+```
+
+The example data contain `r format(nrow(tracks), big.mark = ",")` GPS fixes of three red kites. We start a log that records how many rows are left after each step:
+
+```{r}
+#| label: log-start
+filter_log <- log_step(NULL, "Raw data", tracks)
+```
+
+## Fixes flagged as outliers in Movebank
+
+Movebank allows you (and automatic filters set up in Movebank) to flag outliers. Flagged fixes have the value `FALSE` in the column `visible`. If you have used Movebank's outlier tools, these flags carry your previous decisions and should be respected.
+
+```{r}
+#| label: movebank-outliers
+if (use_movebank_outlier_flags) {   # set in config.R (example: TRUE)
+  tracks <- remove_marked_outliers(tracks)
+}
+filter_log <- log_step(filter_log, "Movebank outlier flags", tracks)
+```
+
+In the example data no fix is flagged.
+
+### Removing columns that are not needed
+
+A Movebank export contains many technical columns (battery voltage, magnetometer values, ...). Removing those we do not need keeps the data small and easier to overview. The list is set in `config.R` (`columns_to_drop`); the required standard columns are never removed.
+
+```{r}
+#| label: drop-columns
+tracks <- drop_columns(tracks, columns_to_drop)   # set in config.R (list of column names)
+names(tracks)
+```
+
+## Duplicated fixes
+
+**Why?** Some devices write more than one row for the same fix. e-obs tags, for example, store the GPS position in one row and sensor values in a second row with the same timestamp. Other duplicates come from data transmitted twice. If they were kept, the time lag between the two rows would be zero, which breaks speed calculations and gives these fixes double weight in analyses.
+
+**How?** Rows of the same individual with the same timestamp are merged into one row. For each column, the first non-missing value is kept, so information that is split across two rows is combined.
+
+```{r}
+#| label: duplicates
+tracks <- merge_duplicate_fixes(tracks)
+filter_log <- log_step(filter_log, "Merge duplicates", tracks)
+```
+
+The example data (Ornitela tags) contain only a few true duplicates with identical positions. If the message reports duplicates with *different* coordinates, have a closer look at those rows – they may indicate a problem with the data export.
+
+## Invalid positions
+
+**Why?** Fixes without a position, or with the position 0° N / 0° E (a common placeholder for "no fix" in the Gulf of Guinea), cannot be used.
+
+```{r}
+#| label: invalid-positions
+tracks <- remove_invalid_locations(tracks)
+filter_log <- log_step(filter_log, "Invalid positions", tracks)
+```
+
+::: {.callout-note title="Why there is no HDOP filter"}
+Many tags report a measure of GPS precision such as HDOP (*horizontal dilution of precision*) or the number of satellites. Filtering by HDOP is common, but its benefit is debated: the relationship between HDOP and the actual position error differs between devices and manufacturers, and fixed thresholds often remove many correct positions while missing real outliers. We therefore rely on the speed filter below, which targets implausible positions directly. The column `gps_hdop` is kept in the data, so you can still add an HDOP filter for your device at this point if you want to.
+:::
+
+## Time between fixes
+
+Before filtering by speed, it is worth looking at the time lags between consecutive fixes, because they determine how speeds are calculated:
+
+```{r}
+#| label: time-lags
+tracks <- calc_step_metrics(tracks)
+summary(tracks$time_lag_s)
+```
+
+```{r}
+#| label: fig-time-lags
+#| fig-cap: "Time between consecutive fixes (log scale). The peak at 1 s are bursts, the peak at about 5 min is the regular sampling interval."
+ggplot(filter(tracks, !is.na(time_lag_s)), aes(x = time_lag_s)) +
+  geom_histogram(bins = 100, fill = "grey40") +
+  scale_x_log10(breaks = c(1, 10, 60, 300, 3600, 86400),
+                labels = c("1 s", "10 s", "1 min", "5 min", "1 h", "1 d")) +
+  labs(x = "Time since previous fix", y = "Number of fixes") +
+  theme_bw()
+```
+
+The red-kite tags record a fix about every 5 minutes, but at times they switch to a high-frequency mode with one fix per second ("bursts"). In the example data, `r round(100 * mean(tracks$time_lag_s < min_time_lag_s, na.rm = TRUE))` % of all fixes follow their predecessor by less than `r min_time_lag_s` s. Whether to keep these fixes is decided at the end of this chapter (@sec-bursts).
+
+## Speed filter {#sec-speed-filter}
+
+**Why?** Occasionally the GPS position is far off – sometimes by several kilometres. Such errors are easiest to recognise by the speed the animal would have needed to get there: if a red kite would have had to fly at 500 km/h to reach a position and back, the position is wrong.
+
+**How?** For every pair of consecutive fixes the speed is calculated as distance / time. Steps faster than a threshold (`max_speed_kmh` in `config.R`) are treated as errors. Because removing one fix changes the speeds of its neighbours, the filter is repeated until no step is too fast.
+
+For each step that is too fast, one of the two fixes has to be removed. The function checks which one: it removes the fix whose removal makes the track plausible again. This matters, as the following example from the data shows – a single wrong position (13:03:01), 9 km away from the positions before and after it:
+
+```{r}
+#| label: speed-example
+example_rows <- tracks |>
+  filter(individual_local_identifier == "kite_2",
+         timestamp >= as.POSIXct("2018-03-07 12:33:50", tz = "UTC"),
+         timestamp <= as.POSIXct("2018-03-07 13:03:22", tz = "UTC")) |>
+  transmute(timestamp, location_long, location_lat, time_lag_s,
+            step_m = round(step_m), speed_kmh = round(speed_kmh))
+example_rows
+```
+
+The wrong fix itself is reached at a plausible speed (it lies 30 minutes after the previous fix), but the fix *after* it would require more than 1,800 km/h. A simple filter that always removes the later fix of a too-fast step would remove the correct fix at 13:03:18, then the next correct one, and so on – in this case 59 correct burst fixes – while keeping the wrong position. The default rule (`method = "check_neighbours"`) recognises that removing the fix at 13:03:01 makes both steps plausible, and removes only this fix.
+
+```{r}
+#| label: speed-filter
+tracks <- filter_speed_iterative(tracks,
+                                 max_speed_kmh = max_speed_kmh,   # set in config.R (example: 100 km/h)
+                                 method = "check_neighbours")
+filter_log <- log_step(filter_log, "Speed filter", tracks)
+```
+
+```{r}
+#| label: speed-check
+# Check: the fastest remaining step must be below the threshold
+max(tracks$speed_kmh, na.rm = TRUE)
+```
+
+::: {.callout-important title="Adjust for your data"}
+The speed threshold depends on the species. For red kites we use 100 km/h, which is well above speeds observed in normal flight but still catches GPS errors. Choose a value above the maximum speed your species can reach over the time span of your sampling interval (a short dive can be faster than the average speed over 5 minutes). Look at the distribution of `speed_kmh` before deciding.
+
+Note that with very short intervals (1-s bursts), small GPS errors of a few metres already translate into high apparent speeds. If many burst fixes are removed by the speed filter for your data, consider a higher threshold.
+:::
+
+### Check: the unit of the ground speed {#sec-ground-speed-check}
+
+Later chapters use the ground speed reported by the tag (`ground_speed`, m/s) to tell flying from resting birds (chapters 6 and 8). Some tags deliver it in km/h instead, without any warning (we found this in another red-kite study). The check compares, per tag, the reported ground speed with the speed between consecutive fixes. A ratio of about 1–2 is normal (ground speed is measured at the moment of the fix and is higher when the bird circles); about 3.6 or more means km/h.
+
+```{r}
+#| label: ground-speed-check
+check_ground_speed_unit(tracks)
+```
+
+In the example, all three tags report m/s.
+
+::: {.callout-important title="Adjust for your data"}
+If a tag reports km/h, convert its values before you continue, e.g. `tracks <- mutate(tracks, ground_speed = if_else(tag_local_identifier %in% c("123", "456"), ground_speed / 3.6, ground_speed))`, with the IDs of the affected tags.
+:::
+
+## Optional: thinning bursts {#sec-bursts}
+
+::: {.callout-note title="Optional step"}
+This step is switched on or off with `apply_burst_thinning` in `config.R`. It is **switched off by default**: the bursts are kept, and the data are thinned later only for the analyses that need regular intervals.
+
+**Why the bursts are kept by default:**
+
+- Bursts are valuable for **calibrating the barometric height** (chapter 6, way B: median of GPS height minus barometric height per individual). During a burst the GPS receiver stays switched on and records one fix after the other, so the GPS height of these fixes is more accurate than that of single fixes recorded minutes apart.
+- Burst data contain fine-scale information, e.g. on climbing rates or flight manoeuvres.
+
+**Why you might switch it on:**
+
+- Many analyses – including the hidden Markov model in chapter 8 – assume that fixes are recorded at (approximately) regular intervals. Bursts with one fix per second violate this assumption and give short periods of time a very high weight.
+- Fewer fixes mean less computing time in all following steps. In the example, thinning removes about a third of the fixes, so the ERA5 weather annotation (chapter 4), one of the slowest steps, would also need about a third less time. If your devices have no barometer and you do not need the fine-scale information, thinning here saves time.
+:::
+
+**How?** Going through each track in time order, a fix is kept only if at least `min_time_lag_s` seconds (`r min_time_lag_s` s in the example) have passed since the last *kept* fix. The first fix of every burst is therefore kept, and the following fixes of the burst are dropped until the minimum time lag is reached.
+
+How many fixes would thinning remove? The following line only counts them; it does not change the data:
+
+```{r}
+#| label: thin-bursts-preview
+n_after_thinning <- suppressMessages(
+  nrow(thin_bursts(tracks,
+                   min_time_lag_s = min_time_lag_s)))   # set in config.R (example: 58 s)
+message(sprintf("Preview only: thinning would remove %s of %s fixes (%.1f %%).",
+                format(nrow(tracks) - n_after_thinning, big.mark = ","),
+                format(nrow(tracks), big.mark = ","),
+                100 * (1 - n_after_thinning / nrow(tracks))))
+```
+
+With the switch set to `TRUE`, the data are actually thinned:
+
+```{r}
+#| label: thin-bursts
+if (apply_burst_thinning) {   # set in config.R (example: FALSE = bursts are kept)
+  tracks <- thin_bursts(tracks, min_time_lag_s = min_time_lag_s)   # set in config.R (example: 58 s)
+  filter_log <- log_step(filter_log, "Burst thinning", tracks)
+}
+```
+
+::: {.callout-important title="Adjust for your data"}
+`min_time_lag_s` should be slightly *below* the shortest regular interval you want to keep. The red-kite tags mostly record at 5-min intervals; with 58 s, fixes recorded at 1-min intervals would still be kept even if the device clock varies by a second or two. If you want strictly 5-min data, use a value just below 5 min (e.g. 280 s).
+:::
+
+## Result
+
+### Summary of all cleaning steps
+
+```{r}
+#| label: tbl-filter-log
+#| tbl-cap: "Number of rows left after each step and removed by it."
+filter_log
+```
+
+### Overview per individual
+
+```{r}
+#| label: tbl-track-summary
+#| tbl-cap: "Cleaned tracking data per individual."
+summarise_tracks(tracks)
+```
+
+```{r}
+#| label: fig-map-overview
+#| fig-cap: "All cleaned fixes. A large part of the data lies outside Hesse (migration and wintering in Spain); chapter 3 shows how to restrict the data to a study area."
+ggplot(tracks, aes(location_long, location_lat, colour = individual_local_identifier)) +
+  geom_point(size = 0.2, alpha = 0.3) +
+  coord_quickmap() +
+  labs(x = "Longitude", y = "Latitude", colour = "Individual") +
+  guides(colour = guide_legend(override.aes = list(size = 2, alpha = 1))) +
+  theme_bw()
+```
+
+### Saving the result
+
+The cleaned data are saved as an `.rds` file (R's own format, which keeps the date-time format and time zone of the timestamps). Chapter 3 continues with this file.
+
+```{r}
+#| label: save
+saveRDS(tracks, file_tracks_clean)
+message("Saved ", format(nrow(tracks), big.mark = ","), " fixes to ", file_tracks_clean)
+```

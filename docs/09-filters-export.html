@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>9 Study-specific filters and export – Preparing GPS tracking data for movement analyses</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./references.html" rel="next">
+<link href="./08-flight-activity.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-174fd6913be23cc9900c0b0ca550f0a9.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./09-filters-export.html"><span class="chapter-title">9 Study-specific filters and export</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Preparing GPS tracking data for movement analyses</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/marcel-be/movement-data-prep-tutorial" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Welcome</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">0 Introduction</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-setup.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1 Setup</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-import-cleaning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2 Import and cleaning</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-study-area.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3 Study area and period (optional)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-era5.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4 Weather data from ERA5</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-derived-variables.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5 Derived weather and time variables</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-flight-height.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6 Flight height</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-land-cover.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7 Land cover</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-flight-activity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">8 Flight activity (hidden Markov model)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-filters-export.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">9 Study-specific filters and export</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#step-1-information-on-the-individuals" id="toc-step-1-information-on-the-individuals" class="nav-link active" data-scroll-target="#step-1-information-on-the-individuals">Step 1: Information on the individuals</a>
+  <ul class="collapse">
+  <li><a href="#age-class-in-every-year" id="toc-age-class-in-every-year" class="nav-link" data-scroll-target="#age-class-in-every-year">Age class in every year</a></li>
+  </ul></li>
+  <li><a href="#step-2-phases-of-the-year" id="toc-step-2-phases-of-the-year" class="nav-link" data-scroll-target="#step-2-phases-of-the-year">Step 2: Phases of the year</a></li>
+  <li><a href="#step-3-selecting-the-fixes-for-your-study" id="toc-step-3-selecting-the-fixes-for-your-study" class="nav-link" data-scroll-target="#step-3-selecting-the-fixes-for-your-study">Step 3: Selecting the fixes for your study</a></li>
+  <li><a href="#step-4-minimum-tracking-duration" id="toc-step-4-minimum-tracking-duration" class="nav-link" data-scroll-target="#step-4-minimum-tracking-duration">Step 4: Minimum tracking duration</a></li>
+  <li><a href="#step-5-time-series-for-statistical-models" id="toc-step-5-time-series-for-statistical-models" class="nav-link" data-scroll-target="#step-5-time-series-for-statistical-models">Step 5: Time series for statistical models</a></li>
+  <li><a href="#step-6-export" id="toc-step-6-export" class="nav-link" data-scroll-target="#step-6-export">Step 6: Export</a>
+  <ul class="collapse">
+  <li><a href="#what-happened-to-the-data" id="toc-what-happened-to-the-data" class="nav-link" data-scroll-target="#what-happened-to-the-data">What happened to the data?</a></li>
+  <li><a href="#writing-the-files" id="toc-writing-the-files" class="nav-link" data-scroll-target="#writing-the-files">Writing the files</a></li>
+  <li><a href="#optional-a-second-data-set-without-bursts" id="toc-optional-a-second-data-set-without-bursts" class="nav-link" data-scroll-target="#optional-a-second-data-set-without-bursts">Optional: a second data set without bursts</a></li>
+  </ul></li>
+  <li><a href="#result" id="toc-result" class="nav-link" data-scroll-target="#result">Result</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title"><span id="sec-filters-export" class="quarto-section-identifier"><span class="chapter-title">9 Study-specific filters and export</span></span></h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The previous chapters prepared the data in a way that is useful for almost any study: errors removed, weather, flight height, land cover and flight activity added. Which fixes are finally analysed, however, depends on the <strong>research question</strong>. A study of collision risk at wind turbines may only look at adult birds in the breeding season; a study of migration needs exactly the fixes that chapter 3 removed. This chapter therefore shows <strong>examples</strong> of study-specific steps, using the selection of the red-kite study, and then exports the final data set:</p>
+<ol type="1">
+<li><strong>Add information on the individuals</strong> (sex, age) and derive the age class in every year.</li>
+<li><strong>Assign phases of the year</strong> (e.g.&nbsp;breeding phases).</li>
+<li><strong>Select fixes</strong> with one study-specific condition.</li>
+<li><strong>Remove animal-years</strong> that were tracked for too short a time.</li>
+<li><strong>Mark the time series</strong> for statistical models.</li>
+<li><strong>Export</strong> the data as CSV and RDS, with a description of every column.</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled" title="Optional steps">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Optional steps
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>All selection steps of this chapter are optional and only examples. Each can be switched off in <code>config.R</code> (<code>study_filter &lt;- NULL</code>, <code>min_tracking_days &lt;- NULL</code>). Adding columns (sex, age class, phase, time series) never removes data.</p>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr, <span class="at">warn.conflicts =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"config.R"</span>)          <span class="co"># settings</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/utils.R"</span>)         <span class="co"># helper functions ...</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">load_tutorial_functions</span>()   <span class="co"># ... and all other functions in R/</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(file_tracks_activity)   <span class="co"># result of chapter 8</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="step-1-information-on-the-individuals" class="level2">
+<h2 class="anchored" data-anchor-id="step-1-information-on-the-individuals">Step 1: Information on the individuals</h2>
+<p>Many questions need information on the animals that the tags cannot measure: sex, age, origin, breeding status. This information is kept in a small table with one row per animal, <strong><code>individuals.csv</code></strong> in the project folder (like <code>tags.csv</code> for the transmitters in chapter 6):</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>individuals <span class="ot">&lt;-</span> <span class="fu">read_individuals</span>(file_individuals)   <span class="co"># set in config.R (example: individuals.csv)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>individuals</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-individuals" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-individuals-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Table of individuals of the example (individuals.csv).
+</figcaption>
+<div aria-describedby="tbl-individuals-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">individual_local_identifier</th>
+<th style="text-align: left;">sex</th>
+<th style="text-align: left;">age_at_tagging</th>
+<th style="text-align: right;">year_tagged</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: left;">female</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">2017</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: left;">male</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">2017</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_3</td>
+<td style="text-align: left;">female</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">2020</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<table class="caption-top table">
+<caption>Columns of <code>individuals.csv</code>. Only the first column is required.</caption>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>individual_local_identifier</code></td>
+<td>animal ID, exactly as in the tracking data (required)</td>
+</tr>
+<tr class="even">
+<td><code>sex</code></td>
+<td><code>female</code> or <code>male</code> (empty if unknown)</td>
+</tr>
+<tr class="odd">
+<td><code>age_at_tagging</code></td>
+<td><code>adult</code> or <code>juvenile</code></td>
+</tr>
+<tr class="even">
+<td><code>year_tagged</code></td>
+<td>year in which the animal was tagged</td>
+</tr>
+</tbody>
+</table>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_individual_info</span>(tracks, individuals)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Fill in <code>individuals.csv</code></strong> with one row per animal. Animals that are missing in the table get <code>NA</code> and are listed in a message.</li>
+<li><strong>More columns:</strong> any further column (e.g.&nbsp;<code>population</code>, <code>nest_success</code>, <code>body_mass_g</code>) is simply added to every fix and can be used in the selection below.</li>
+<li><strong>Movebank users:</strong> Movebank stores such information in the <em>reference data</em> of a study (e.g.&nbsp;<code>animal_sex</code>, <code>animal_life_stage</code>). You can download the reference data from the study page in Movebank and copy the columns into <code>individuals.csv</code>.</li>
+</ul>
+</div>
+</div>
+<section id="age-class-in-every-year" class="level3">
+<h3 class="anchored" data-anchor-id="age-class-in-every-year">Age class in every year</h3>
+<p>An animal tagged as a juvenile is not a juvenile for ever. <code>add_age_class()</code> gives each fix the age class of the animal <strong>in the calendar year of the fix</strong>: animals tagged as adults are adults in every year; animals tagged as juveniles count as juveniles in the year of tagging and the following years, and as adults from <code>year_tagged + years_until_adult</code> on. Red kites usually do not breed before an age three years, so the red-kite study counted juveniles as adults from the third year after tagging on (<code>years_until_adult = 3</code>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_age_class</span>(tracks,</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>                        <span class="at">years_until_adult =</span> years_until_adult)   <span class="co"># set in config.R (example: 3)</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(tracks, individual_local_identifier, year, age_class)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">individual_local_identifier</th>
+<th style="text-align: right;">year</th>
+<th style="text-align: left;">age_class</th>
+<th style="text-align: right;">n</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">25084</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">10290</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">13486</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">38081</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">32122</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">30892</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_3</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">adult</td>
+<td style="text-align: right;">16323</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<p>All three example birds were tagged as adults, so every fix is <code>adult</code>. The step adds the column <code>year</code> as well.</p>
+</section>
+</section>
+<section id="step-2-phases-of-the-year" class="level2">
+<h2 class="anchored" data-anchor-id="step-2-phases-of-the-year">Step 2: Phases of the year</h2>
+<p>Behaviour changes over the year, and for many questions only certain phases matter. <code>add_phase()</code> assigns every fix to a phase of the year. The phases are defined in <code>config.R</code> (<code>year_phases</code>) by their <strong>first day</strong>; each phase lasts until the next one starts. The example uses the breeding phases of the red-kite study in Hesse, based on published red-kite phenology [e.g.&nbsp;territory occupation (territory defence, nest building, courtship), incubation (egg laying, incubation, hatching), chick rearing (until fledging), the begging-flight phase (fledglings stay near the nest and are still fed by the adults) and post-breeding (the young become independent). The last phase, <code>non_breeding</code>, continues over New Year until the next territory occupation:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>year_phases   <span class="co"># set in config.R</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>territory_occupation           incubation        chick_rearing 
+             "02-11"              "04-07"              "05-16" 
+      begging_flight        post_breeding         non_breeding 
+             "06-26"              "08-01"              "11-10" </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_phase</span>(tracks,</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>                    <span class="at">phases =</span> year_phases,   <span class="co"># set in config.R (see above)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>                    <span class="at">tz     =</span> local_tz)      <span class="co"># set in config.R (example: "CET")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The phases are not just a label: the share of flying fixes (chapter 8) shows how strongly behaviour differs between them. The female (kite_1) hardly flies during incubation, because she sits on the eggs, while the male (kite_2) still flies in about 40 % of his fixes – he hunts for himself and the female:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>phase_activity <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(activity)) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">flying =</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(activity <span class="sc">==</span> <span class="st">"flying"</span>), <span class="at">n =</span> <span class="fu">n</span>(),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">.by =</span> <span class="fu">c</span>(individual_local_identifier, sex, phase))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(phase_activity, <span class="fu">aes</span>(phase, flying, <span class="at">fill =</span> sex)) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> individual_local_identifier) <span class="sc">+</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"fixes flying (%)"</span>) <span class="sc">+</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>),</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">30</span>))   <span class="co"># room for the rotated labels</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-phase-activity" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-phase-activity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="09-filters-export_files/figure-html/fig-phase-activity-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-phase-activity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Share of fixes classified as flying (chapter 8) per phase of the year and individual. kite_3 was tagged in May 2020, so she has no fixes before the chick-rearing phase.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Phases of your species and region:</strong> set the first day of every phase in <code>year_phases</code> (<code>config.R</code>), as <code>"MM-DD"</code>. Use any names and as many phases as you need. The last phase continues over New Year until the first phase starts again, so every fix gets a phase.</li>
+<li><strong>Fixed dates are a simplification.</strong> The same dates are used for all animals and years. If you know the real dates of each animal (e.g.&nbsp;start of incubation from nest checks), add them to <code>individuals.csv</code> (one column per date; one row per animal and year would need an extra table) and assign the phases from these dates instead.</li>
+<li>Dates refer to the <strong>local time</strong> (<code>local_tz</code>, chapter 5), so a phase starts at local midnight.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="step-3-selecting-the-fixes-for-your-study" class="level2">
+<h2 class="anchored" data-anchor-id="step-3-selecting-the-fixes-for-your-study">Step 3: Selecting the fixes for your study</h2>
+<p>The actual selection is <strong>one condition</strong> in <code>config.R</code>. Only fixes for which the condition is <code>TRUE</code> are kept. The example repeats the selection of the red-kite study:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>study_filter   <span class="co"># set in config.R</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>age_class == "adult" &amp; !(sex == "female" &amp; phase == "incubation")</code></pre>
+</div>
+</div>
+<ul>
+<li><code>age_class == "adult"</code>: adults only (all example birds are adults, so nothing is removed here).</li>
+<li><code>!(sex == "female" &amp; phase == "incubation")</code>: no fixes of <strong>incubating females</strong>. As the figure above shows, they hardly move during this phase; their fixes would mainly describe the nest.</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">apply_study_filter</span>(tracks, study_filter)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Study-specific filter:                1,572 rows removed ( 0.95 %), 164,706 rows left</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data: writing your own condition">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data: writing your own condition
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The condition is written in R and put inside <code>quote()</code>, so that it is evaluated only in this chapter. Combine parts with <code>&amp;</code> (and), <code>|</code> (or) and <code>!</code> (not). Any column of the data can be used. Some examples:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(sex <span class="sc">==</span> <span class="st">"male"</span>)                                <span class="co"># males only</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(phase <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"incubation"</span>, <span class="st">"nestling"</span>))       <span class="co"># two phases</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(activity <span class="sc">==</span> <span class="st">"flying"</span>)                         <span class="co"># flying birds only</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(landcover_group <span class="sc">==</span> <span class="st">"open_land"</span>)               <span class="co"># fixes over open land</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(time_since_sunrise_h <span class="sc">&gt;=</span> <span class="dv">0</span> <span class="sc">&amp;</span> timestamp <span class="sc">&lt;</span> sunset)   <span class="co"># daylight only</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="cn">NULL</span>                                                <span class="co"># keep all fixes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Missing values:</strong> if the condition cannot be evaluated for a fix (e.g.&nbsp;the sex of an animal is unknown), the fix is removed, and their number is reported separately. To keep such fixes, say so explicitly, e.g.&nbsp;<code>quote(is.na(sex) | sex == "male")</code>.</p>
+<p><strong>Extreme flight heights:</strong> chapter 6 deliberately removed no flight heights. If your analysis needs it, you can remove extreme values here, e.g.&nbsp;<code>quote(is.na(flight_height) | (flight_height &gt; -200 &amp; flight_height &lt; 2000))</code>. Remember that removing only the extremes makes the remaining heights look more precise than they are <span class="citation" data-cites="peron2020flightheight">(<a href="references.html#ref-peron2020flightheight" role="doc-biblioref">Péron et al. 2020</a>)</span>.</p>
+</div>
+</div>
+</section>
+<section id="step-4-minimum-tracking-duration" class="level2">
+<h2 class="anchored" data-anchor-id="step-4-minimum-tracking-duration">Step 4: Minimum tracking duration</h2>
+<p>Animals that were tracked for only a few days in a year (e.g.&nbsp;tag failure or death shortly after tagging) add little information, but can distort analyses per animal and year. The table shows how long each animal was tracked in each year <strong>after</strong> the selection above (that is why this step comes after it: an animal-year may become short only through the selection):</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tracking_duration</span>(tracks)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-duration" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-duration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Tracking duration per animal and year (after the study-specific selection). duration_days = days between the first and the last fix; days_with_fixes = number of different days with at least one fix.
+</figcaption>
+<div aria-describedby="tbl-duration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 4%">
+<col style="width: 7%">
+<col style="width: 18%">
+<col style="width: 18%">
+<col style="width: 12%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">individual_local_identifier</th>
+<th style="text-align: right;">year</th>
+<th style="text-align: right;">n_fixes</th>
+<th style="text-align: left;">first_fix</th>
+<th style="text-align: left;">last_fix</th>
+<th style="text-align: right;">duration_days</th>
+<th style="text-align: right;">days_with_fixes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: right;">24204</td>
+<td style="text-align: left;">2018-02-23 17:00:14</td>
+<td style="text-align: left;">2018-10-21 14:32:32</td>
+<td style="text-align: right;">239.9</td>
+<td style="text-align: right;">194</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: right;">9953</td>
+<td style="text-align: left;">2019-03-04 09:40:45</td>
+<td style="text-align: left;">2019-10-29 10:19:29</td>
+<td style="text-align: right;">239.0</td>
+<td style="text-align: right;">201</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_1</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: right;">13131</td>
+<td style="text-align: left;">2020-02-09 13:37:59</td>
+<td style="text-align: left;">2020-10-27 10:49:08</td>
+<td style="text-align: right;">260.9</td>
+<td style="text-align: right;">207</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: right;">38081</td>
+<td style="text-align: left;">2018-03-06 14:13:13</td>
+<td style="text-align: left;">2018-10-10 09:09:49</td>
+<td style="text-align: right;">217.8</td>
+<td style="text-align: right;">219</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: right;">32122</td>
+<td style="text-align: left;">2019-03-04 07:20:18</td>
+<td style="text-align: left;">2019-10-20 11:16:30</td>
+<td style="text-align: right;">230.2</td>
+<td style="text-align: right;">231</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kite_2</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: right;">30892</td>
+<td style="text-align: left;">2020-02-18 09:12:18</td>
+<td style="text-align: left;">2020-10-15 12:11:53</td>
+<td style="text-align: right;">240.1</td>
+<td style="text-align: right;">241</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">kite_3</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: right;">16323</td>
+<td style="text-align: left;">2020-05-24 00:13:02</td>
+<td style="text-align: left;">2020-10-16 10:13:05</td>
+<td style="text-align: right;">145.4</td>
+<td style="text-align: right;">146</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Animal-years with a duration below <code>min_tracking_days</code> are removed. The red-kite study used 30 days; in the example, every animal-year is longer, so nothing is removed:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">filter_min_duration</span>(tracks,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>                              <span class="at">min_days =</span> min_tracking_days)   <span class="co"># set in config.R (example: 30 days)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Minimum tracking duration:                0 rows removed ( 0.00 %), 164,706 rows left</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Choose <code>min_tracking_days</code> for your question, or set it to <code>NULL</code> to keep all animal-years. If your tags often have long gaps, the duration between the first and the last fix overestimates the tracking effort; then look at <code>days_with_fixes</code> in the table as well.</p>
+</div>
+</div>
+</section>
+<section id="step-5-time-series-for-statistical-models" class="level2">
+<h2 class="anchored" data-anchor-id="step-5-time-series-for-statistical-models">Step 5: Time series for statistical models</h2>
+<p>Consecutive fixes of one animal are not independent: a bird that flies high at one fix is likely to fly high five minutes later as well (<em>autocorrelation</em>). Statistical models can account for this, but they need to know where each <strong>time series</strong> starts. <code>add_series_start()</code> treats every animal and calendar year as one time series, as in the red-kite study, and adds two columns:</p>
+<ul>
+<li><code>series_id</code>: the time series of the fix (<code>&lt;animal&gt;_&lt;year&gt;</code>),</li>
+<li><code>series_start</code>: <code>TRUE</code> for the first fix of each time series.</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_series_start</span>(tracks)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>7 time series (individual x year).</code></pre>
+</div>
+</div>
+<p>For example, generalised additive models with <code>mgcv::bam()</code> take an AR(1) correlation structure with the arguments <code>rho</code> (strength of the autocorrelation) and <code>AR.start = series_start</code>; with the package <code>itsadug</code>, <code>start_event()</code> creates the same column.</p>
+</section>
+<section id="step-6-export" class="level2">
+<h2 class="anchored" data-anchor-id="step-6-export">Step 6: Export</h2>
+<section id="what-happened-to-the-data" class="level3">
+<h3 class="anchored" data-anchor-id="what-happened-to-the-data">What happened to the data?</h3>
+<p>Before exporting, a look back: the table shows how many fixes were left after every chapter (only chapters that remove fixes change the number).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>overview <span class="ot">&lt;-</span> <span class="fu">workflow_overview</span>(<span class="fu">c</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"2 Import &amp; cleaning"</span>     <span class="ot">=</span> file_tracks_clean,</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"3 Study area &amp; period"</span>   <span class="ot">=</span> file_tracks_area,</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"4 ERA5"</span>                  <span class="ot">=</span> file_tracks_era5,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"5 Derived variables"</span>     <span class="ot">=</span> file_tracks_derived,</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"6 Flight height"</span>         <span class="ot">=</span> file_tracks_height,</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"7 Land cover"</span>            <span class="ot">=</span> file_tracks_landcover,</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"8 Flight activity"</span>       <span class="ot">=</span> file_tracks_activity</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(overview,</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(<span class="at">step =</span> <span class="st">"9 Study-specific filters"</span>, <span class="at">file =</span> <span class="st">"(not saved yet)"</span>,</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>                 <span class="at">fixes =</span> <span class="fu">nrow</span>(tracks),</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>                 <span class="at">individuals =</span> <span class="fu">n_distinct</span>(tracks<span class="sc">$</span>individual_local_identifier)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-workflow" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Number of fixes and individuals after every chapter.
+</figcaption>
+<div aria-describedby="tbl-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 36%">
+<col style="width: 36%">
+<col style="width: 10%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">step</th>
+<th style="text-align: left;">file</th>
+<th style="text-align: right;">fixes</th>
+<th style="text-align: right;">individuals</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">2 Import &amp; cleaning</td>
+<td style="text-align: left;">02_tracks_clean.rds</td>
+<td style="text-align: right;">338244</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">3 Study area &amp; period</td>
+<td style="text-align: left;">03_tracks_study_area.rds</td>
+<td style="text-align: right;">166278</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">4 ERA5</td>
+<td style="text-align: left;">04_tracks_era5.rds</td>
+<td style="text-align: right;">166278</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">5 Derived variables</td>
+<td style="text-align: left;">05_tracks_derived.rds</td>
+<td style="text-align: right;">166278</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">6 Flight height</td>
+<td style="text-align: left;">06_tracks_height.rds</td>
+<td style="text-align: right;">166278</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">7 Land cover</td>
+<td style="text-align: left;">07_tracks_landcover.rds</td>
+<td style="text-align: right;">166278</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">8 Flight activity</td>
+<td style="text-align: left;">08_tracks_activity.rds</td>
+<td style="text-align: right;">166278</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">9 Study-specific filters</td>
+<td style="text-align: left;">(not saved yet)</td>
+<td style="text-align: right;">164706</td>
+<td style="text-align: right;">3</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="writing-the-files" class="level3">
+<h3 class="anchored" data-anchor-id="writing-the-files">Writing the files</h3>
+<p><code>export_tracks()</code> writes the final data set to the folder <code>dir_export</code> (<code>data/final/</code>):</p>
+<ul>
+<li><strong><code>tracks_final.rds</code></strong> – for further work in R. It keeps all column types (e.g.&nbsp;times, factors).</li>
+<li><strong><code>tracks_final.csv</code></strong> – for other programs. Times in UTC are written as <code>2018-02-23T10:00:00Z</code> (international standard ISO 8601; the <code>Z</code> means UTC), local times as <code>2018-02-23 11:00:00 CET</code>.</li>
+<li><strong><code>tracks_final_columns.csv</code></strong> – a description of every column (unit, chapter, meaning). Keep it together with the data, e.g.&nbsp;when you share or publish them.</li>
+<li><strong><code>tracks_final_move2.rds</code></strong> – the same data as a <em>move2 object</em> (see <a href="02-import-cleaning.html#sec-move2-input" class="quarto-xref"><span>Route C: continue with data from move2 or MoveApps</span></a>), for further work with the package <code>move2</code> <span class="citation" data-cites="kranstauber2024move2">(<a href="references.html#ref-kranstauber2024move2" role="doc-biblioref">Kranstauber et al. 2024</a>)</span> or on MoveApps <span class="citation" data-cites="koelzsch2022moveapps">(<a href="references.html#ref-koelzsch2022moveapps" role="doc-biblioref">Kölzsch et al. 2022</a>)</span>. The information on the animals (<code>individuals.csv</code>) is stored there once per animal (<code>move2::mt_track_data()</code>), not with every fix.</li>
+</ul>
+<p>Choose the formats with <code>export_formats</code> in <code>config.R</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">export_tracks</span>(tracks,</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>              <span class="at">dir        =</span> dir_export,       <span class="co"># set in config.R (example: data/final)</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>              <span class="at">name       =</span> export_name,      <span class="co"># set in config.R (example: tracks_final)</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>              <span class="at">columns    =</span> export_columns,   <span class="co"># set in config.R (example: NULL = all columns)</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>              <span class="at">formats    =</span> export_formats,   <span class="co"># set in config.R (example: rds, csv, move2)</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>              <span class="at">track_data =</span> individuals)      <span class="co"># information on the animals (step 1)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final.rds                       41.7 MB</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final.csv                      146.3 MB</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final_move2.rds                 41.9 MB</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final_columns.csv                0.0 MB</code></pre>
+</div>
+</div>
+<p>The description of the columns, e.g.&nbsp;those added in this chapter:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>dictionary <span class="ot">&lt;-</span> <span class="fu">column_dictionary</span>(tracks)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>dictionary[dictionary<span class="sc">$</span>chapter <span class="sc">==</span> <span class="st">"9"</span>, ]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-columns" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-columns-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: Part of the column description (tracks_final_columns.csv): the columns added in chapter 9.
+</figcaption>
+<div aria-describedby="tbl-columns-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 2%">
+<col style="width: 14%">
+<col style="width: 9%">
+<col style="width: 4%">
+<col style="width: 7%">
+<col style="width: 59%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">column</th>
+<th style="text-align: left;">type</th>
+<th style="text-align: left;">unit</th>
+<th style="text-align: left;">chapter</th>
+<th style="text-align: left;">description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">69</td>
+<td style="text-align: left;">sex</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">sex of the animal (table of individuals)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">70</td>
+<td style="text-align: left;">age_at_tagging</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">age of the animal when it was tagged (table of individuals)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">71</td>
+<td style="text-align: left;">year_tagged</td>
+<td style="text-align: left;">integer</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">year in which the animal was tagged (table of individuals)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">72</td>
+<td style="text-align: left;">year</td>
+<td style="text-align: left;">integer</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">calendar year of the fix (UTC)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">73</td>
+<td style="text-align: left;">age_class</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">age class of the animal in the year of the fix</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">74</td>
+<td style="text-align: left;">phase</td>
+<td style="text-align: left;">factor</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">phase of the year (year_phases in config.R)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">75</td>
+<td style="text-align: left;">series_id</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">time series = individual and year</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">76</td>
+<td style="text-align: left;">series_start</td>
+<td style="text-align: left;">logical</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">TRUE for the first fix of each time series</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Columns:</strong> the export contains all columns by default (<code>export_columns &lt;- NULL</code>). To export only some, list them in <code>export_columns</code> in <code>config.R</code>. Columns from your own data or from <code>individuals.csv</code> that this tutorial does not know get an empty description in <code>tracks_final_columns.csv</code>; fill it in by hand.</li>
+<li><strong>Large data:</strong> the CSV file can become large (the example: about 150 MB, the RDS file about 40 MB). For R, the RDS file is smaller and faster.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="optional-a-second-data-set-without-bursts" class="level3">
+<h3 class="anchored" data-anchor-id="optional-a-second-data-set-without-bursts">Optional: a second data set without bursts</h3>
+<p>The data still contain the bursts (fixes seconds apart, chapter 2), which were needed for the calibration in chapter 6. Analyses that treat every fix equally would give the burst periods far too much weight. With <code>export_min_time_lag_s</code> (<code>config.R</code>), a second data set is written in which consecutive fixes are at least this many seconds apart (<code>thin_bursts()</code>, chapter 2):</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(export_min_time_lag_s)) {</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  tracks_thinned <span class="ot">&lt;-</span> <span class="fu">thin_bursts</span>(tracks,</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>                                <span class="at">min_time_lag_s =</span> export_min_time_lag_s)   <span class="co"># set in config.R (example: 58 s)</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">export_tracks</span>(tracks_thinned,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">dir        =</span> dir_export,</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">name       =</span> <span class="fu">paste0</span>(export_name, <span class="st">"_thinned"</span>),</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">columns    =</span> export_columns,</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>                <span class="at">formats    =</span> export_formats,</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>                <span class="at">track_data =</span> individuals)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Thin bursts:                          9,634 rows removed ( 5.85 %), 155,072 rows left</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final_thinned.rds               39.6 MB</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final_thinned.csv              137.5 MB</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final_thinned_move2.rds         39.8 MB</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Written: data/final/tracks_final_thinned_columns.csv        0.0 MB</code></pre>
+</div>
+</div>
+<p>In the example, only about 6 % of the fixes in Hesse are removed (most bursts were recorded outside Hesse; in the complete data of chapter 2 it was 37 %). Both data sets contain all columns, including the flight activity of every fix. Choose the one that fits your analysis: with bursts for questions about fine-scale movement, without bursts for analyses that need roughly regular intervals or equal weights.</p>
+</section>
+</section>
+<section id="result" class="level2">
+<h2 class="anchored" data-anchor-id="result">Result</h2>
+<table class="caption-top table">
+<caption>Columns added in this chapter.</caption>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sex</code>, <code>age_at_tagging</code>, <code>year_tagged</code></td>
+<td>from <code>individuals.csv</code> (plus any other column of that table)</td>
+</tr>
+<tr class="even">
+<td><code>year</code></td>
+<td>calendar year of the fix (UTC)</td>
+</tr>
+<tr class="odd">
+<td><code>age_class</code></td>
+<td>age class of the animal in the year of the fix</td>
+</tr>
+<tr class="even">
+<td><code>phase</code></td>
+<td>phase of the year (<code>year_phases</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>series_id</code>, <code>series_start</code></td>
+<td>time series (animal × year) and its first fix</td>
+</tr>
+</tbody>
+</table>
+<p>The final data set is ready for statistical analysis. Before you start, remember the main limitations described in the chapters: the weather is interpolated from a coarse grid (chapter 4), flight heights carry errors of several metres to tens of metres (chapter 6), and land cover and flight activity are estimates (chapters 7 and 8).</p>
+
+
+<!-- -->
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-koelzsch2022moveapps" class="csl-entry" role="listitem">
+Kölzsch, Andrea, Sarah C. Davidson, Dominik Gauggel, et al. 2022. <span>“<span>MoveApps</span>: A Serverless No-Code Analysis Platform for Animal Tracking Data.”</span> <em>Movement Ecology</em> 10: 30. <a href="https://doi.org/10.1186/s40462-022-00327-4">https://doi.org/10.1186/s40462-022-00327-4</a>.
+</div>
+<div id="ref-kranstauber2024move2" class="csl-entry" role="listitem">
+Kranstauber, Bart, Kamran Safi, and Anne K. Scharf. 2024. <span>“Move2: <span>R</span> Package for Processing Movement Data.”</span> <em>Methods in Ecology and Evolution</em> 15 (9): 1561–67. <a href="https://doi.org/10.1111/2041-210X.14383">https://doi.org/10.1111/2041-210X.14383</a>.
+</div>
+<div id="ref-peron2020flightheight" class="csl-entry" role="listitem">
+Péron, Guillaume, Justin M. Calabrese, Olivier Duriez, et al. 2020. <span>“The Challenges of Estimating the Distribution of Flight Heights from Telemetry or Altimetry Data.”</span> <em>Animal Biotelemetry</em> 8: 5. <a href="https://doi.org/10.1186/s40317-020-00194-z">https://doi.org/10.1186/s40317-020-00194-z</a>.
+</div>
+</div>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marcel-be\.github\.io\/movement-data-prep-tutorial\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./08-flight-activity.html" class="pagination-link" aria-label="8 Flight activity (hidden Markov model)">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">8 Flight activity (hidden Markov model)</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./references.html" class="pagination-link" aria-label="References">
+        <span class="nav-page-text">References</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># 9 Study-specific filters and export {#sec-filters-export}</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>The previous chapters prepared the data in a way that is useful for almost any study: errors removed, weather, flight height, land cover and flight activity added. Which fixes are finally analysed, however, depends on the **research question**. A study of collision risk at wind turbines may only look at adult birds in the breeding season; a study of migration needs exactly the fixes that chapter 3 removed. This chapter therefore shows **examples** of study-specific steps, using the selection of the red-kite study, and then exports the final data set:</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**Add information on the individuals** (sex, age) and derive the age class in every year.</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Assign phases of the year** (e.g. breeding phases).</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>**Select fixes** with one study-specific condition.</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>**Remove animal-years** that were tracked for too short a time.</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a><span class="ss">5.  </span>**Mark the time series** for statistical models.</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a><span class="ss">6.  </span>**Export** the data as CSV and RDS, with a description of every column.</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Optional steps"}</span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>All selection steps of this chapter are optional and only examples. Each can be switched off in <span class="in">`config.R`</span> (<span class="in">`study_filter &lt;- NULL`</span>, <span class="in">`min_tracking_days &lt;- NULL`</span>). Adding columns (sex, age class, phase, time series) never removes data.</span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr, <span class="at">warn.conflicts =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb32-22"><a href="#cb32-22" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb32-23"><a href="#cb32-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-24"><a href="#cb32-24" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"config.R"</span>)          <span class="co"># settings</span></span>
+<span id="cb32-25"><a href="#cb32-25" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/utils.R"</span>)         <span class="co"># helper functions ...</span></span>
+<span id="cb32-26"><a href="#cb32-26" aria-hidden="true" tabindex="-1"></a><span class="fu">load_tutorial_functions</span>()   <span class="co"># ... and all other functions in R/</span></span>
+<span id="cb32-27"><a href="#cb32-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-28"><a href="#cb32-28" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(file_tracks_activity)   <span class="co"># result of chapter 8</span></span>
+<span id="cb32-29"><a href="#cb32-29" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-30"><a href="#cb32-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-31"><a href="#cb32-31" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 1: Information on the individuals</span></span>
+<span id="cb32-32"><a href="#cb32-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-33"><a href="#cb32-33" aria-hidden="true" tabindex="-1"></a>Many questions need information on the animals that the tags cannot measure: sex, age, origin, breeding status. This information is kept in a small table with one row per animal, **`individuals.csv`** in the project folder (like <span class="in">`tags.csv`</span> for the transmitters in chapter 6):</span>
+<span id="cb32-34"><a href="#cb32-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-37"><a href="#cb32-37" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-38"><a href="#cb32-38" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-individuals</span></span>
+<span id="cb32-39"><a href="#cb32-39" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Table of individuals of the example (individuals.csv)."</span></span>
+<span id="cb32-40"><a href="#cb32-40" aria-hidden="true" tabindex="-1"></a>individuals <span class="ot">&lt;-</span> <span class="fu">read_individuals</span>(file_individuals)   <span class="co"># set in config.R (example: individuals.csv)</span></span>
+<span id="cb32-41"><a href="#cb32-41" aria-hidden="true" tabindex="-1"></a>individuals</span>
+<span id="cb32-42"><a href="#cb32-42" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-43"><a href="#cb32-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-44"><a href="#cb32-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Column <span class="pp">|</span> Meaning <span class="pp">|</span></span>
+<span id="cb32-45"><a href="#cb32-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|----|----|</span></span>
+<span id="cb32-46"><a href="#cb32-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`individual_local_identifier`</span> <span class="pp">|</span> animal ID, exactly as in the tracking data (required) <span class="pp">|</span></span>
+<span id="cb32-47"><a href="#cb32-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`sex`</span> <span class="pp">|</span> <span class="in">`female`</span> or <span class="in">`male`</span> (empty if unknown) <span class="pp">|</span></span>
+<span id="cb32-48"><a href="#cb32-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`age_at_tagging`</span> <span class="pp">|</span> <span class="in">`adult`</span> or <span class="in">`juvenile`</span> <span class="pp">|</span></span>
+<span id="cb32-49"><a href="#cb32-49" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`year_tagged`</span> <span class="pp">|</span> year in which the animal was tagged <span class="pp">|</span></span>
+<span id="cb32-50"><a href="#cb32-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-51"><a href="#cb32-51" aria-hidden="true" tabindex="-1"></a>: Columns of <span class="in">`individuals.csv`</span>. Only the first column is required.</span>
+<span id="cb32-52"><a href="#cb32-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-55"><a href="#cb32-55" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-56"><a href="#cb32-56" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: add-individuals</span></span>
+<span id="cb32-57"><a href="#cb32-57" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_individual_info</span>(tracks, individuals)</span>
+<span id="cb32-58"><a href="#cb32-58" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-59"><a href="#cb32-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-60"><a href="#cb32-60" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb32-61"><a href="#cb32-61" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Fill in `individuals.csv`** with one row per animal. Animals that are missing in the table get <span class="in">`NA`</span> and are listed in a message.</span>
+<span id="cb32-62"><a href="#cb32-62" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**More columns:** any further column (e.g. <span class="in">`population`</span>, <span class="in">`nest_success`</span>, <span class="in">`body_mass_g`</span>) is simply added to every fix and can be used in the selection below.</span>
+<span id="cb32-63"><a href="#cb32-63" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Movebank users:** Movebank stores such information in the *reference data* of a study (e.g. <span class="in">`animal_sex`</span>, <span class="in">`animal_life_stage`</span>). You can download the reference data from the study page in Movebank and copy the columns into <span class="in">`individuals.csv`</span>.</span>
+<span id="cb32-64"><a href="#cb32-64" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb32-65"><a href="#cb32-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-66"><a href="#cb32-66" aria-hidden="true" tabindex="-1"></a><span class="fu">### Age class in every year</span></span>
+<span id="cb32-67"><a href="#cb32-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-68"><a href="#cb32-68" aria-hidden="true" tabindex="-1"></a>An animal tagged as a juvenile is not a juvenile for ever. <span class="in">`add_age_class()`</span> gives each fix the age class of the animal **in the calendar year of the fix**: animals tagged as adults are adults in every year; animals tagged as juveniles count as juveniles in the year of tagging and the following years, and as adults from <span class="in">`year_tagged + years_until_adult`</span> on. Red kites usually do not breed before an age three years, so the red-kite study counted juveniles as adults from the third year after tagging on (<span class="in">`years_until_adult = 3`</span>).</span>
+<span id="cb32-69"><a href="#cb32-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-72"><a href="#cb32-72" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-73"><a href="#cb32-73" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: age-class</span></span>
+<span id="cb32-74"><a href="#cb32-74" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_age_class</span>(tracks,</span>
+<span id="cb32-75"><a href="#cb32-75" aria-hidden="true" tabindex="-1"></a>                        <span class="at">years_until_adult =</span> years_until_adult)   <span class="co"># set in config.R (example: 3)</span></span>
+<span id="cb32-76"><a href="#cb32-76" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(tracks, individual_local_identifier, year, age_class)</span>
+<span id="cb32-77"><a href="#cb32-77" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-78"><a href="#cb32-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-79"><a href="#cb32-79" aria-hidden="true" tabindex="-1"></a>All three example birds were tagged as adults, so every fix is <span class="in">`adult`</span>. The step adds the column <span class="in">`year`</span> as well.</span>
+<span id="cb32-80"><a href="#cb32-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-81"><a href="#cb32-81" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 2: Phases of the year</span></span>
+<span id="cb32-82"><a href="#cb32-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-83"><a href="#cb32-83" aria-hidden="true" tabindex="-1"></a>Behaviour changes over the year, and for many questions only certain phases matter. <span class="in">`add_phase()`</span> assigns every fix to a phase of the year. The phases are defined in <span class="in">`config.R`</span> (<span class="in">`year_phases`</span>) by their **first day**; each phase lasts until the next one starts. The example uses the breeding phases of the red-kite study in Hesse, based on published red-kite phenology [e.g. territory occupation (territory defence, nest building, courtship), incubation (egg laying, incubation, hatching), chick rearing (until fledging), the begging-flight phase (fledglings stay near the nest and are still fed by the adults) and post-breeding (the young become independent). The last phase, <span class="in">`non_breeding`</span>, continues over New Year until the next territory occupation:</span>
+<span id="cb32-84"><a href="#cb32-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-87"><a href="#cb32-87" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-88"><a href="#cb32-88" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: phases</span></span>
+<span id="cb32-89"><a href="#cb32-89" aria-hidden="true" tabindex="-1"></a>year_phases   <span class="co"># set in config.R</span></span>
+<span id="cb32-90"><a href="#cb32-90" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_phase</span>(tracks,</span>
+<span id="cb32-91"><a href="#cb32-91" aria-hidden="true" tabindex="-1"></a>                    <span class="at">phases =</span> year_phases,   <span class="co"># set in config.R (see above)</span></span>
+<span id="cb32-92"><a href="#cb32-92" aria-hidden="true" tabindex="-1"></a>                    <span class="at">tz     =</span> local_tz)      <span class="co"># set in config.R (example: "CET")</span></span>
+<span id="cb32-93"><a href="#cb32-93" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-94"><a href="#cb32-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-95"><a href="#cb32-95" aria-hidden="true" tabindex="-1"></a>The phases are not just a label: the share of flying fixes (chapter 8) shows how strongly behaviour differs between them. The female (kite_1) hardly flies during incubation, because she sits on the eggs, while the male (kite_2) still flies in about 40 % of his fixes – he hunts for himself and the female:</span>
+<span id="cb32-96"><a href="#cb32-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-99"><a href="#cb32-99" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-100"><a href="#cb32-100" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-phase-activity</span></span>
+<span id="cb32-101"><a href="#cb32-101" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Share of fixes classified as flying (chapter 8) per phase of the year and individual. kite_3 was tagged in May 2020, so she has no fixes before the chick-rearing phase."</span></span>
+<span id="cb32-102"><a href="#cb32-102" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 3.5</span></span>
+<span id="cb32-103"><a href="#cb32-103" aria-hidden="true" tabindex="-1"></a>phase_activity <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb32-104"><a href="#cb32-104" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(activity)) <span class="sc">|&gt;</span></span>
+<span id="cb32-105"><a href="#cb32-105" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">flying =</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(activity <span class="sc">==</span> <span class="st">"flying"</span>), <span class="at">n =</span> <span class="fu">n</span>(),</span>
+<span id="cb32-106"><a href="#cb32-106" aria-hidden="true" tabindex="-1"></a>            <span class="at">.by =</span> <span class="fu">c</span>(individual_local_identifier, sex, phase))</span>
+<span id="cb32-107"><a href="#cb32-107" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(phase_activity, <span class="fu">aes</span>(phase, flying, <span class="at">fill =</span> sex)) <span class="sc">+</span></span>
+<span id="cb32-108"><a href="#cb32-108" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb32-109"><a href="#cb32-109" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> individual_local_identifier) <span class="sc">+</span></span>
+<span id="cb32-110"><a href="#cb32-110" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"fixes flying (%)"</span>) <span class="sc">+</span></span>
+<span id="cb32-111"><a href="#cb32-111" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb32-112"><a href="#cb32-112" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>),</span>
+<span id="cb32-113"><a href="#cb32-113" aria-hidden="true" tabindex="-1"></a>        <span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">30</span>))   <span class="co"># room for the rotated labels</span></span>
+<span id="cb32-114"><a href="#cb32-114" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-115"><a href="#cb32-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-116"><a href="#cb32-116" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb32-117"><a href="#cb32-117" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Phases of your species and region:** set the first day of every phase in <span class="in">`year_phases`</span> (<span class="in">`config.R`</span>), as <span class="in">`"MM-DD"`</span>. Use any names and as many phases as you need. The last phase continues over New Year until the first phase starts again, so every fix gets a phase.</span>
+<span id="cb32-118"><a href="#cb32-118" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Fixed dates are a simplification.** The same dates are used for all animals and years. If you know the real dates of each animal (e.g. start of incubation from nest checks), add them to <span class="in">`individuals.csv`</span> (one column per date; one row per animal and year would need an extra table) and assign the phases from these dates instead.</span>
+<span id="cb32-119"><a href="#cb32-119" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>Dates refer to the **local time** (<span class="in">`local_tz`</span>, chapter 5), so a phase starts at local midnight.</span>
+<span id="cb32-120"><a href="#cb32-120" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb32-121"><a href="#cb32-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-122"><a href="#cb32-122" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 3: Selecting the fixes for your study</span></span>
+<span id="cb32-123"><a href="#cb32-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-124"><a href="#cb32-124" aria-hidden="true" tabindex="-1"></a>The actual selection is **one condition** in <span class="in">`config.R`</span>. Only fixes for which the condition is <span class="in">`TRUE`</span> are kept. The example repeats the selection of the red-kite study:</span>
+<span id="cb32-125"><a href="#cb32-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-128"><a href="#cb32-128" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-129"><a href="#cb32-129" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: show-filter</span></span>
+<span id="cb32-130"><a href="#cb32-130" aria-hidden="true" tabindex="-1"></a>study_filter   <span class="co"># set in config.R</span></span>
+<span id="cb32-131"><a href="#cb32-131" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-132"><a href="#cb32-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-133"><a href="#cb32-133" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`age_class == "adult"`</span>: adults only (all example birds are adults, so nothing is removed here).</span>
+<span id="cb32-134"><a href="#cb32-134" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`!(sex == "female" &amp; phase == "incubation")`</span>: no fixes of **incubating females**. As the figure above shows, they hardly move during this phase; their fixes would mainly describe the nest.</span>
+<span id="cb32-135"><a href="#cb32-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-138"><a href="#cb32-138" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-139"><a href="#cb32-139" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: study-filter</span></span>
+<span id="cb32-140"><a href="#cb32-140" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">apply_study_filter</span>(tracks, study_filter)</span>
+<span id="cb32-141"><a href="#cb32-141" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-142"><a href="#cb32-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-143"><a href="#cb32-143" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data: writing your own condition"}</span>
+<span id="cb32-144"><a href="#cb32-144" aria-hidden="true" tabindex="-1"></a>The condition is written in R and put inside <span class="in">`quote()`</span>, so that it is evaluated only in this chapter. Combine parts with <span class="in">`&amp;`</span> (and), <span class="in">`|`</span> (or) and <span class="in">`!`</span> (not). Any column of the data can be used. Some examples:</span>
+<span id="cb32-145"><a href="#cb32-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-146"><a href="#cb32-146" aria-hidden="true" tabindex="-1"></a><span class="in">``` r</span></span>
+<span id="cb32-147"><a href="#cb32-147" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(sex <span class="sc">==</span> <span class="st">"male"</span>)                                <span class="co"># males only</span></span>
+<span id="cb32-148"><a href="#cb32-148" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(phase <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"incubation"</span>, <span class="st">"nestling"</span>))       <span class="co"># two phases</span></span>
+<span id="cb32-149"><a href="#cb32-149" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(activity <span class="sc">==</span> <span class="st">"flying"</span>)                         <span class="co"># flying birds only</span></span>
+<span id="cb32-150"><a href="#cb32-150" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(landcover_group <span class="sc">==</span> <span class="st">"open_land"</span>)               <span class="co"># fixes over open land</span></span>
+<span id="cb32-151"><a href="#cb32-151" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="fu">quote</span>(time_since_sunrise_h <span class="sc">&gt;=</span> <span class="dv">0</span> <span class="sc">&amp;</span> timestamp <span class="sc">&lt;</span> sunset)   <span class="co"># daylight only</span></span>
+<span id="cb32-152"><a href="#cb32-152" aria-hidden="true" tabindex="-1"></a>study_filter <span class="ot">&lt;-</span> <span class="cn">NULL</span>                                                <span class="co"># keep all fixes</span></span>
+<span id="cb32-153"><a href="#cb32-153" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-154"><a href="#cb32-154" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-155"><a href="#cb32-155" aria-hidden="true" tabindex="-1"></a>**Missing values:** if the condition cannot be evaluated for a fix (e.g. the sex of an animal is unknown), the fix is removed, and their number is reported separately. To keep such fixes, say so explicitly, e.g. <span class="in">`quote(is.na(sex) | sex == "male")`</span>.</span>
+<span id="cb32-156"><a href="#cb32-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-157"><a href="#cb32-157" aria-hidden="true" tabindex="-1"></a>**Extreme flight heights:** chapter 6 deliberately removed no flight heights. If your analysis needs it, you can remove extreme values here, e.g. <span class="in">`quote(is.na(flight_height) | (flight_height &gt; -200 &amp; flight_height &lt; 2000))`</span>. Remember that removing only the extremes makes the remaining heights look more precise than they are <span class="co">[</span><span class="ot">@peron2020flightheight</span><span class="co">]</span>.</span>
+<span id="cb32-158"><a href="#cb32-158" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb32-159"><a href="#cb32-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-160"><a href="#cb32-160" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 4: Minimum tracking duration</span></span>
+<span id="cb32-161"><a href="#cb32-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-162"><a href="#cb32-162" aria-hidden="true" tabindex="-1"></a>Animals that were tracked for only a few days in a year (e.g. tag failure or death shortly after tagging) add little information, but can distort analyses per animal and year. The table shows how long each animal was tracked in each year **after** the selection above (that is why this step comes after it: an animal-year may become short only through the selection):</span>
+<span id="cb32-163"><a href="#cb32-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-166"><a href="#cb32-166" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-167"><a href="#cb32-167" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-duration</span></span>
+<span id="cb32-168"><a href="#cb32-168" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Tracking duration per animal and year (after the study-specific selection). duration_days = days between the first and the last fix; days_with_fixes = number of different days with at least one fix."</span></span>
+<span id="cb32-169"><a href="#cb32-169" aria-hidden="true" tabindex="-1"></a><span class="fu">tracking_duration</span>(tracks)</span>
+<span id="cb32-170"><a href="#cb32-170" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-171"><a href="#cb32-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-172"><a href="#cb32-172" aria-hidden="true" tabindex="-1"></a>Animal-years with a duration below <span class="in">`min_tracking_days`</span> are removed. The red-kite study used 30 days; in the example, every animal-year is longer, so nothing is removed:</span>
+<span id="cb32-173"><a href="#cb32-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-176"><a href="#cb32-176" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-177"><a href="#cb32-177" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: min-duration</span></span>
+<span id="cb32-178"><a href="#cb32-178" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">filter_min_duration</span>(tracks,</span>
+<span id="cb32-179"><a href="#cb32-179" aria-hidden="true" tabindex="-1"></a>                              <span class="at">min_days =</span> min_tracking_days)   <span class="co"># set in config.R (example: 30 days)</span></span>
+<span id="cb32-180"><a href="#cb32-180" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-181"><a href="#cb32-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-182"><a href="#cb32-182" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb32-183"><a href="#cb32-183" aria-hidden="true" tabindex="-1"></a>Choose <span class="in">`min_tracking_days`</span> for your question, or set it to <span class="in">`NULL`</span> to keep all animal-years. If your tags often have long gaps, the duration between the first and the last fix overestimates the tracking effort; then look at <span class="in">`days_with_fixes`</span> in the table as well.</span>
+<span id="cb32-184"><a href="#cb32-184" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb32-185"><a href="#cb32-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-186"><a href="#cb32-186" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 5: Time series for statistical models</span></span>
+<span id="cb32-187"><a href="#cb32-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-188"><a href="#cb32-188" aria-hidden="true" tabindex="-1"></a>Consecutive fixes of one animal are not independent: a bird that flies high at one fix is likely to fly high five minutes later as well (*autocorrelation*). Statistical models can account for this, but they need to know where each **time series** starts. <span class="in">`add_series_start()`</span> treats every animal and calendar year as one time series, as in the red-kite study, and adds two columns:</span>
+<span id="cb32-189"><a href="#cb32-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-190"><a href="#cb32-190" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`series_id`</span>: the time series of the fix (<span class="in">`&lt;animal&gt;_&lt;year&gt;`</span>),</span>
+<span id="cb32-191"><a href="#cb32-191" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`series_start`</span>: <span class="in">`TRUE`</span> for the first fix of each time series.</span>
+<span id="cb32-192"><a href="#cb32-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-195"><a href="#cb32-195" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-196"><a href="#cb32-196" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: series</span></span>
+<span id="cb32-197"><a href="#cb32-197" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">add_series_start</span>(tracks)</span>
+<span id="cb32-198"><a href="#cb32-198" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-199"><a href="#cb32-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-200"><a href="#cb32-200" aria-hidden="true" tabindex="-1"></a>For example, generalised additive models with <span class="in">`mgcv::bam()`</span> take an AR(1) correlation structure with the arguments <span class="in">`rho`</span> (strength of the autocorrelation) and <span class="in">`AR.start = series_start`</span>; with the package <span class="in">`itsadug`</span>, <span class="in">`start_event()`</span> creates the same column.</span>
+<span id="cb32-201"><a href="#cb32-201" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-202"><a href="#cb32-202" aria-hidden="true" tabindex="-1"></a><span class="fu">## Step 6: Export</span></span>
+<span id="cb32-203"><a href="#cb32-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-204"><a href="#cb32-204" aria-hidden="true" tabindex="-1"></a><span class="fu">### What happened to the data?</span></span>
+<span id="cb32-205"><a href="#cb32-205" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-206"><a href="#cb32-206" aria-hidden="true" tabindex="-1"></a>Before exporting, a look back: the table shows how many fixes were left after every chapter (only chapters that remove fixes change the number).</span>
+<span id="cb32-207"><a href="#cb32-207" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-210"><a href="#cb32-210" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-211"><a href="#cb32-211" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-workflow</span></span>
+<span id="cb32-212"><a href="#cb32-212" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Number of fixes and individuals after every chapter."</span></span>
+<span id="cb32-213"><a href="#cb32-213" aria-hidden="true" tabindex="-1"></a>overview <span class="ot">&lt;-</span> <span class="fu">workflow_overview</span>(<span class="fu">c</span>(</span>
+<span id="cb32-214"><a href="#cb32-214" aria-hidden="true" tabindex="-1"></a>  <span class="st">"2 Import &amp; cleaning"</span>     <span class="ot">=</span> file_tracks_clean,</span>
+<span id="cb32-215"><a href="#cb32-215" aria-hidden="true" tabindex="-1"></a>  <span class="st">"3 Study area &amp; period"</span>   <span class="ot">=</span> file_tracks_area,</span>
+<span id="cb32-216"><a href="#cb32-216" aria-hidden="true" tabindex="-1"></a>  <span class="st">"4 ERA5"</span>                  <span class="ot">=</span> file_tracks_era5,</span>
+<span id="cb32-217"><a href="#cb32-217" aria-hidden="true" tabindex="-1"></a>  <span class="st">"5 Derived variables"</span>     <span class="ot">=</span> file_tracks_derived,</span>
+<span id="cb32-218"><a href="#cb32-218" aria-hidden="true" tabindex="-1"></a>  <span class="st">"6 Flight height"</span>         <span class="ot">=</span> file_tracks_height,</span>
+<span id="cb32-219"><a href="#cb32-219" aria-hidden="true" tabindex="-1"></a>  <span class="st">"7 Land cover"</span>            <span class="ot">=</span> file_tracks_landcover,</span>
+<span id="cb32-220"><a href="#cb32-220" aria-hidden="true" tabindex="-1"></a>  <span class="st">"8 Flight activity"</span>       <span class="ot">=</span> file_tracks_activity</span>
+<span id="cb32-221"><a href="#cb32-221" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb32-222"><a href="#cb32-222" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(overview,</span>
+<span id="cb32-223"><a href="#cb32-223" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(<span class="at">step =</span> <span class="st">"9 Study-specific filters"</span>, <span class="at">file =</span> <span class="st">"(not saved yet)"</span>,</span>
+<span id="cb32-224"><a href="#cb32-224" aria-hidden="true" tabindex="-1"></a>                 <span class="at">fixes =</span> <span class="fu">nrow</span>(tracks),</span>
+<span id="cb32-225"><a href="#cb32-225" aria-hidden="true" tabindex="-1"></a>                 <span class="at">individuals =</span> <span class="fu">n_distinct</span>(tracks<span class="sc">$</span>individual_local_identifier)))</span>
+<span id="cb32-226"><a href="#cb32-226" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-227"><a href="#cb32-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-228"><a href="#cb32-228" aria-hidden="true" tabindex="-1"></a><span class="fu">### Writing the files</span></span>
+<span id="cb32-229"><a href="#cb32-229" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-230"><a href="#cb32-230" aria-hidden="true" tabindex="-1"></a><span class="in">`export_tracks()`</span> writes the final data set to the folder <span class="in">`dir_export`</span> (<span class="in">`data/final/`</span>):</span>
+<span id="cb32-231"><a href="#cb32-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-232"><a href="#cb32-232" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`tracks_final.rds`** – for further work in R. It keeps all column types (e.g. times, factors).</span>
+<span id="cb32-233"><a href="#cb32-233" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`tracks_final.csv`** – for other programs. Times in UTC are written as <span class="in">`2018-02-23T10:00:00Z`</span> (international standard ISO 8601; the <span class="in">`Z`</span> means UTC), local times as <span class="in">`2018-02-23 11:00:00 CET`</span>.</span>
+<span id="cb32-234"><a href="#cb32-234" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`tracks_final_columns.csv`** – a description of every column (unit, chapter, meaning). Keep it together with the data, e.g. when you share or publish them.</span>
+<span id="cb32-235"><a href="#cb32-235" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`tracks_final_move2.rds`** – the same data as a *move2 object* (see @sec-move2-input), for further work with the package <span class="in">`move2`</span> <span class="co">[</span><span class="ot">@kranstauber2024move2</span><span class="co">]</span> or on MoveApps <span class="co">[</span><span class="ot">@koelzsch2022moveapps</span><span class="co">]</span>. The information on the animals (<span class="in">`individuals.csv`</span>) is stored there once per animal (<span class="in">`move2::mt_track_data()`</span>), not with every fix.</span>
+<span id="cb32-236"><a href="#cb32-236" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-237"><a href="#cb32-237" aria-hidden="true" tabindex="-1"></a>Choose the formats with <span class="in">`export_formats`</span> in <span class="in">`config.R`</span>.</span>
+<span id="cb32-238"><a href="#cb32-238" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-241"><a href="#cb32-241" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-242"><a href="#cb32-242" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: export</span></span>
+<span id="cb32-243"><a href="#cb32-243" aria-hidden="true" tabindex="-1"></a><span class="fu">export_tracks</span>(tracks,</span>
+<span id="cb32-244"><a href="#cb32-244" aria-hidden="true" tabindex="-1"></a>              <span class="at">dir        =</span> dir_export,       <span class="co"># set in config.R (example: data/final)</span></span>
+<span id="cb32-245"><a href="#cb32-245" aria-hidden="true" tabindex="-1"></a>              <span class="at">name       =</span> export_name,      <span class="co"># set in config.R (example: tracks_final)</span></span>
+<span id="cb32-246"><a href="#cb32-246" aria-hidden="true" tabindex="-1"></a>              <span class="at">columns    =</span> export_columns,   <span class="co"># set in config.R (example: NULL = all columns)</span></span>
+<span id="cb32-247"><a href="#cb32-247" aria-hidden="true" tabindex="-1"></a>              <span class="at">formats    =</span> export_formats,   <span class="co"># set in config.R (example: rds, csv, move2)</span></span>
+<span id="cb32-248"><a href="#cb32-248" aria-hidden="true" tabindex="-1"></a>              <span class="at">track_data =</span> individuals)      <span class="co"># information on the animals (step 1)</span></span>
+<span id="cb32-249"><a href="#cb32-249" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-250"><a href="#cb32-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-251"><a href="#cb32-251" aria-hidden="true" tabindex="-1"></a>The description of the columns, e.g. those added in this chapter:</span>
+<span id="cb32-252"><a href="#cb32-252" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-255"><a href="#cb32-255" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-256"><a href="#cb32-256" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-columns</span></span>
+<span id="cb32-257"><a href="#cb32-257" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Part of the column description (tracks_final_columns.csv): the columns added in chapter 9."</span></span>
+<span id="cb32-258"><a href="#cb32-258" aria-hidden="true" tabindex="-1"></a>dictionary <span class="ot">&lt;-</span> <span class="fu">column_dictionary</span>(tracks)</span>
+<span id="cb32-259"><a href="#cb32-259" aria-hidden="true" tabindex="-1"></a>dictionary[dictionary<span class="sc">$</span>chapter <span class="sc">==</span> <span class="st">"9"</span>, ]</span>
+<span id="cb32-260"><a href="#cb32-260" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-261"><a href="#cb32-261" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-262"><a href="#cb32-262" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb32-263"><a href="#cb32-263" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Columns:** the export contains all columns by default (<span class="in">`export_columns &lt;- NULL`</span>). To export only some, list them in <span class="in">`export_columns`</span> in <span class="in">`config.R`</span>. Columns from your own data or from <span class="in">`individuals.csv`</span> that this tutorial does not know get an empty description in <span class="in">`tracks_final_columns.csv`</span>; fill it in by hand.</span>
+<span id="cb32-264"><a href="#cb32-264" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Large data:** the CSV file can become large (the example: about 150 MB, the RDS file about 40 MB). For R, the RDS file is smaller and faster.</span>
+<span id="cb32-265"><a href="#cb32-265" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb32-266"><a href="#cb32-266" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-267"><a href="#cb32-267" aria-hidden="true" tabindex="-1"></a><span class="fu">### Optional: a second data set without bursts</span></span>
+<span id="cb32-268"><a href="#cb32-268" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-269"><a href="#cb32-269" aria-hidden="true" tabindex="-1"></a>The data still contain the bursts (fixes seconds apart, chapter 2), which were needed for the calibration in chapter 6. Analyses that treat every fix equally would give the burst periods far too much weight. With <span class="in">`export_min_time_lag_s`</span> (<span class="in">`config.R`</span>), a second data set is written in which consecutive fixes are at least this many seconds apart (<span class="in">`thin_bursts()`</span>, chapter 2):</span>
+<span id="cb32-270"><a href="#cb32-270" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-273"><a href="#cb32-273" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb32-274"><a href="#cb32-274" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: export-thinned</span></span>
+<span id="cb32-275"><a href="#cb32-275" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(export_min_time_lag_s)) {</span>
+<span id="cb32-276"><a href="#cb32-276" aria-hidden="true" tabindex="-1"></a>  tracks_thinned <span class="ot">&lt;-</span> <span class="fu">thin_bursts</span>(tracks,</span>
+<span id="cb32-277"><a href="#cb32-277" aria-hidden="true" tabindex="-1"></a>                                <span class="at">min_time_lag_s =</span> export_min_time_lag_s)   <span class="co"># set in config.R (example: 58 s)</span></span>
+<span id="cb32-278"><a href="#cb32-278" aria-hidden="true" tabindex="-1"></a>  <span class="fu">export_tracks</span>(tracks_thinned,</span>
+<span id="cb32-279"><a href="#cb32-279" aria-hidden="true" tabindex="-1"></a>                <span class="at">dir        =</span> dir_export,</span>
+<span id="cb32-280"><a href="#cb32-280" aria-hidden="true" tabindex="-1"></a>                <span class="at">name       =</span> <span class="fu">paste0</span>(export_name, <span class="st">"_thinned"</span>),</span>
+<span id="cb32-281"><a href="#cb32-281" aria-hidden="true" tabindex="-1"></a>                <span class="at">columns    =</span> export_columns,</span>
+<span id="cb32-282"><a href="#cb32-282" aria-hidden="true" tabindex="-1"></a>                <span class="at">formats    =</span> export_formats,</span>
+<span id="cb32-283"><a href="#cb32-283" aria-hidden="true" tabindex="-1"></a>                <span class="at">track_data =</span> individuals)</span>
+<span id="cb32-284"><a href="#cb32-284" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb32-285"><a href="#cb32-285" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb32-286"><a href="#cb32-286" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-287"><a href="#cb32-287" aria-hidden="true" tabindex="-1"></a>In the example, only about 6 % of the fixes in Hesse are removed (most bursts were recorded outside Hesse; in the complete data of chapter 2 it was 37 %). Both data sets contain all columns, including the flight activity of every fix. Choose the one that fits your analysis: with bursts for questions about fine-scale movement, without bursts for analyses that need roughly regular intervals or equal weights.</span>
+<span id="cb32-288"><a href="#cb32-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-289"><a href="#cb32-289" aria-hidden="true" tabindex="-1"></a><span class="fu">## Result</span></span>
+<span id="cb32-290"><a href="#cb32-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-291"><a href="#cb32-291" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Column <span class="pp">|</span> Meaning <span class="pp">|</span></span>
+<span id="cb32-292"><a href="#cb32-292" aria-hidden="true" tabindex="-1"></a><span class="pp">|----|----|</span></span>
+<span id="cb32-293"><a href="#cb32-293" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`sex`</span>, <span class="in">`age_at_tagging`</span>, <span class="in">`year_tagged`</span> <span class="pp">|</span> from <span class="in">`individuals.csv`</span> (plus any other column of that table) <span class="pp">|</span></span>
+<span id="cb32-294"><a href="#cb32-294" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`year`</span> <span class="pp">|</span> calendar year of the fix (UTC) <span class="pp">|</span></span>
+<span id="cb32-295"><a href="#cb32-295" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`age_class`</span> <span class="pp">|</span> age class of the animal in the year of the fix <span class="pp">|</span></span>
+<span id="cb32-296"><a href="#cb32-296" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`phase`</span> <span class="pp">|</span> phase of the year (<span class="in">`year_phases`</span>) <span class="pp">|</span></span>
+<span id="cb32-297"><a href="#cb32-297" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`series_id`</span>, <span class="in">`series_start`</span> <span class="pp">|</span> time series (animal × year) and its first fix <span class="pp">|</span></span>
+<span id="cb32-298"><a href="#cb32-298" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-299"><a href="#cb32-299" aria-hidden="true" tabindex="-1"></a>: Columns added in this chapter.</span>
+<span id="cb32-300"><a href="#cb32-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-301"><a href="#cb32-301" aria-hidden="true" tabindex="-1"></a>The final data set is ready for statistical analysis. Before you start, remember the main limitations described in the chapters: the weather is interpolated from a coarse grid (chapter 4), flight heights carry errors of several metres to tens of metres (chapter 6), and land cover and flight activity are estimates (chapters 7 and 8).</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

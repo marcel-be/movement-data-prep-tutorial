@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this tutorial or parts of its code, please cite it as below, together with the study whose methods it describes."
+type: software
+title: "Preparing GPS tracking data for movement analyses: a step-by-step tutorial, illustrated with red kites (Milvus milvus) in Hesse"
+abstract: >-
+  A step-by-step tutorial in R that shows how raw GPS tracking data
+  (e.g. from Movebank) are cleaned, filtered and annotated with weather
+  (ERA5), terrain and land-cover (CLCplus Backbone) data, how barometric
+  flight heights are corrected and calibrated, and how flight activity is
+  classified with a hidden Markov model. Written for biologists who use R
+  and designed to be transferred to other species, devices and regions.
+authors:
+  - family-names: Becker
+    given-names: Marcel
+repository-code: "https://github.com/marcel-be/movement-data-prep-tutorial"
+url: "https://marcel-be.github.io/movement-data-prep-tutorial/"
+license: MIT
+keywords:
+  - GPS tracking
+  - movement ecology
+  - data preparation
+  - flight height
+  - barometric altimeter
+  - ERA5
+  - CLCplus Backbone
+  - hidden Markov model
+  - red kite
+  - wind energy
+  - R

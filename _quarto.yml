@@ -1,0 +1,44 @@
+project:
+  type: book
+  output-dir: docs
+
+book:
+  title: "Preparing GPS tracking data for movement analyses"
+  subtitle: "A step-by-step tutorial, illustrated with red kites (*Milvus milvus*) in Hesse"
+  author: "Marcel Becker"
+  date: today
+  repo-url: https://github.com/marcel-be/movement-data-prep-tutorial
+  site-url: https://marcel-be.github.io/movement-data-prep-tutorial/
+  chapters:
+    - index.qmd
+    - 00-introduction.qmd
+    - 01-setup.qmd
+    - 02-import-cleaning.qmd
+    - 03-study-area.qmd
+    - 04-era5.qmd
+    - 05-derived-variables.qmd
+    - 06-flight-height.qmd
+    - 07-land-cover.qmd
+    - 08-flight-activity.qmd
+    - 09-filters-export.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+execute:
+  freeze: auto
+  # NOTE: do not set 'warning: false' here - with knitr it also hides the
+  # messages ("n rows removed") of the functions. Set it per chunk instead.
+  message: true
+
+crossref:
+  chapters: false    # number tables/figures 1, 2, ... (chapter numbers are in the titles)
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    number-sections: false   # chapter numbers are part of the titles (0–9)
+    code-tools: true
+    code-overflow: wrap
+    df-print: kable

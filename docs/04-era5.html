@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>4 Weather data from ERA5 – Preparing GPS tracking data for movement analyses</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./05-derived-variables.html" rel="next">
+<link href="./03-study-area.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-174fd6913be23cc9900c0b0ca550f0a9.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./04-era5.html"><span class="chapter-title">4 Weather data from ERA5</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Preparing GPS tracking data for movement analyses</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/marcel-be/movement-data-prep-tutorial" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Welcome</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">0 Introduction</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-setup.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1 Setup</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-import-cleaning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2 Import and cleaning</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-study-area.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3 Study area and period (optional)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-era5.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">4 Weather data from ERA5</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-derived-variables.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5 Derived weather and time variables</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-flight-height.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6 Flight height</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-land-cover.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7 Land cover</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-flight-activity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">8 Flight activity (hidden Markov model)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-filters-export.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">9 Study-specific filters and export</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#which-weather-variables" id="toc-which-weather-variables" class="nav-link active" data-scroll-target="#which-weather-variables">Which weather variables?</a></li>
+  <li><a href="#downloading-era5-data" id="toc-downloading-era5-data" class="nav-link" data-scroll-target="#downloading-era5-data">Downloading ERA5 data</a>
+  <ul class="collapse">
+  <li><a href="#yearly-files-default" id="toc-yearly-files-default" class="nav-link" data-scroll-target="#yearly-files-default">Yearly files (default)</a></li>
+  <li><a href="#monthly-files-optional" id="toc-monthly-files-optional" class="nav-link" data-scroll-target="#monthly-files-optional">Monthly files (optional)</a></li>
+  <li><a href="#downloading-your-own-data" id="toc-downloading-your-own-data" class="nav-link" data-scroll-target="#downloading-your-own-data">Downloading your own data</a></li>
+  </ul></li>
+  <li><a href="#annotating-the-fixes" id="toc-annotating-the-fixes" class="nav-link" data-scroll-target="#annotating-the-fixes">Annotating the fixes</a>
+  <ul class="collapse">
+  <li><a href="#plausibility-check" id="toc-plausibility-check" class="nav-link" data-scroll-target="#plausibility-check">Plausibility check</a></li>
+  </ul></li>
+  <li><a href="#saving-the-result" id="toc-saving-the-result" class="nav-link" data-scroll-target="#saving-the-result">Saving the result</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title"><span id="sec-era5" class="quarto-section-identifier"><span class="chapter-title">4 Weather data from ERA5</span></span></h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Flight behaviour of soaring birds depends strongly on the weather: wind, temperature and air pressure. This chapter adds weather data to every GPS fix. The weather data come from <strong>ERA5</strong>, the global weather reanalysis of the European Centre for Medium-Range Weather Forecasts (ECMWF) <span class="citation" data-cites="hersbach2020era5">(<a href="references.html#ref-hersbach2020era5" role="doc-biblioref"><span class="nocase">Hersbach et al.</span> 2020</a>)</span>. They are provided by the Copernicus Climate Data Store as two data sets, <em>single levels</em> <span class="citation" data-cites="c3s2025era5single">(<a href="references.html#ref-c3s2025era5single" role="doc-biblioref">Copernicus Climate Change Service 2025b</a>)</span> and <em>pressure levels</em> <span class="citation" data-cites="c3s2025era5pressure">(<a href="references.html#ref-c3s2025era5pressure" role="doc-biblioref">Copernicus Climate Change Service 2025a</a>)</span>; cite both data sets when you use them. A reanalysis combines weather observations of the whole world with a weather model and provides a complete, consistent picture of the atmosphere:</p>
+<ul>
+<li><strong>every hour</strong>, from 1940 until a few days ago,</li>
+<li>on a grid of <strong>0.25° × 0.25°</strong> (in Central Europe about 28 km north–south and 18 km east–west),</li>
+<li>at the surface and at many heights in the atmosphere.</li>
+</ul>
+<p>The chapter has two parts:</p>
+<ol type="1">
+<li><strong>Download</strong> the ERA5 files for the bounding box from chapter 3 (only needed for your own data; for the example data, the files already exist).</li>
+<li><strong>Annotate</strong> the fixes: interpolate the weather to the position and time of every fix.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr, <span class="at">warn.conflicts =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"config.R"</span>)          <span class="co"># settings</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/utils.R"</span>)         <span class="co"># helper functions ...</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">load_tutorial_functions</span>()   <span class="co"># ... and all other functions in R/</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(file_tracks_area)   <span class="co"># result of chapter 3</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>bbox   <span class="ot">&lt;-</span> <span class="fu">read_bbox</span>(file_bbox)        <span class="co"># bounding box from chapter 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="which-weather-variables" class="level2">
+<h2 class="anchored" data-anchor-id="which-weather-variables">Which weather variables?</h2>
+<p>The table lists the variables used in this tutorial. They are set in <code>config.R</code> (<code>era5_variables</code>).</p>
+<table class="caption-top table">
+<caption>ERA5 variables used in this tutorial. Units are converted where the variables are used (K → °C, Pa → hPa, geopotential → metres).</caption>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>ERA5 variable</th>
+<th>Unit in ERA5</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>era5_u10</code>, <code>era5_v10</code></td>
+<td>wind at 10 m above ground, east–west (u) and north–south (v) component</td>
+<td>m/s</td>
+<td>wind speed and direction (chapter 5)</td>
+</tr>
+<tr class="even">
+<td><code>era5_u100</code>, <code>era5_v100</code></td>
+<td>the same at 100 m above ground</td>
+<td>m/s</td>
+<td>wind at hub height of wind turbines (chapter 5)</td>
+</tr>
+<tr class="odd">
+<td><code>era5_t2m</code></td>
+<td>air temperature 2 m above ground</td>
+<td>K</td>
+<td>barometric height correction (chapter 6)</td>
+</tr>
+<tr class="even">
+<td><code>era5_msl</code></td>
+<td>air pressure reduced to mean sea level</td>
+<td>Pa</td>
+<td>barometric height correction (chapter 6)</td>
+</tr>
+<tr class="odd">
+<td><code>era5_z_surface</code></td>
+<td>geopotential of the ground surface (≈ ground height × 9.81)</td>
+<td>m²/s²</td>
+<td>barometric height correction (chapter 6)</td>
+</tr>
+<tr class="even">
+<td><code>era5_z_900</code></td>
+<td>geopotential of the 900 hPa pressure level (≈ 1,000 m a.s.l.)</td>
+<td>m²/s²</td>
+<td>temperature lapse rate (chapter 5)</td>
+</tr>
+<tr class="odd">
+<td><code>era5_t_900</code></td>
+<td>air temperature at the 900 hPa pressure level</td>
+<td>K</td>
+<td>temperature lapse rate (chapter 5)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Single levels and pressure levels.</strong> ERA5 comes as two data sets: <em>single levels</em> contain variables at or near the surface (wind at 10 m and 100 m, temperature at 2 m, …); <em>pressure levels</em> contain variables at fixed air pressures (e.g.&nbsp;900 hPa), i.e.&nbsp;at a certain height in the atmosphere. In <code>era5_variables</code>, <code>pressure_level = NA</code> means single level.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Other variables:</strong> ERA5 offers many more variables that may matter for your species, e.g.&nbsp;precipitation (<code>total_precipitation</code>), the height of the atmospheric boundary layer, which limits how high thermals reach (<code>boundary_layer_height</code>), the energy available for convection (<code>convective_available_potential_energy</code>), the heat flux from the ground that drives thermals (<code>surface_sensible_heat_flux</code>) or vertical air movement on pressure levels (<code>vertical_velocity</code>). To add one, add a row to <code>era5_variables</code> in <code>config.R</code>; download and annotation then work without any other change. The CDS names of all variables are listed on the download pages of the <a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=download">single levels</a> and <a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels?tab=download">pressure levels</a>. Example for precipitation: <code>file_name = "sl_surface_prec"</code>, <code>variable = "total_precipitation"</code>, <code>pressure_level = NA</code>, <code>column = "era5_precipitation"</code>. Note that some variables (precipitation, heat fluxes) are <em>accumulated</em> over the hour, i.e.&nbsp;a sum, not an instantaneous value.</li>
+<li><strong>Other pressure level:</strong> 900 hPa lies at about 1,000 m above sea level. For a study area in the mountains, choose a level clearly above the ground (e.g.&nbsp;700 hPa ≈ 3,000 m).</li>
+<li><strong>Wind at the flight height of high-flying species:</strong> for birds that often fly several hundred metres or kilometres high (e.g.&nbsp;storks soaring in thermals or on migration), wind can be interpolated in height between several pressure levels; <span class="citation" data-cites="safi2024era5move2">Safi (<a href="references.html#ref-safi2024era5move2" role="doc-biblioref">2024</a>)</span> shows how. This is not part of the tutorial: red kites mostly fly below about 200 m, where the pressure levels are often below the ground or far apart, and wind at 10 m and 100 m extrapolated with the power law (chapter 5) is more accurate.</li>
+<li><strong>Years:</strong> for yearly files, <code>era5_years</code> must cover all years of your fixes (monthly files: taken from the fixes, see below).</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="downloading-era5-data" class="level2">
+<h2 class="anchored" data-anchor-id="downloading-era5-data">Downloading ERA5 data</h2>
+<p>ERA5 data are downloaded from the <a href="https://cds.climate.copernicus.eu">Copernicus Climate Data Store (CDS)</a>. You need a free account and your personal access token stored on your computer (see <a href="01-setup.html" class="quarto-xref"><span>1 Setup</span></a>). The function <code>download_era5()</code> sends one request per file and saves the files in the folder <code>dir_era5</code>. There are two ways to split the data into files:</p>
+<table class="caption-top table">
+<caption>The two ways of downloading ERA5 data. The annotation (below) works with both.</caption>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Yearly files (<strong>default</strong>)</th>
+<th>Monthly files (optional)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>File names</td>
+<td><code>ERA5_&lt;file_name&gt;_&lt;year&gt;.nc</code>, e.g.&nbsp;<code>ERA5_sl_wind_u_10m_2018.nc</code></td>
+<td><code>ERA5_&lt;file_name&gt;_&lt;year&gt;_&lt;month&gt;.nc</code>, e.g.&nbsp;<code>ERA5_sl_wind_u_10m_2018_03.nc</code></td>
+</tr>
+<tr class="even">
+<td>Area</td>
+<td>the bounding box from chapter 3 (study area or all fixes, plus buffer), the same for all years</td>
+<td>one box per month, around the fixes of that month (plus buffer)</td>
+</tr>
+<tr class="odd">
+<td>Which years / months</td>
+<td><code>era5_years</code> in <code>config.R</code></td>
+<td>all months with fixes, taken from the data</td>
+</tr>
+<tr class="even">
+<td>Number of requests</td>
+<td>variables × years</td>
+<td>variables × months (about 12 times more)</td>
+</tr>
+<tr class="odd">
+<td>Use for</td>
+<td>animals that stay in one region all year (as the example)</td>
+<td>animals that move far during the year, e.g.&nbsp;migratory birds</td>
+</tr>
+</tbody>
+</table>
+<p>In both cases, the corners of the requested area are rounded outwards to the next 0.25° grid line. This matters: if the corners are not multiples of 0.25° (e.g.&nbsp;7.31° instead of 7.25°), the CDS does not deliver the original grid values but interpolates them to a grid shifted to your corners.</p>
+<section id="yearly-files-default" class="level3">
+<h3 class="anchored" data-anchor-id="yearly-files-default">Yearly files (default)</h3>
+<p>One file per variable and year, all for the bounding box from chapter 3:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">era5_area</span>(bbox)    <span class="co"># north, west, south, east in degrees</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    N     W     S     E 
+52.00  7.25 49.00 10.75 </code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">download_era5</span>(<span class="at">variables =</span> era5_variables,   <span class="co"># set in config.R (example: 9 variables)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>              <span class="at">years     =</span> era5_years,       <span class="co"># set in config.R (example: 2018:2020)</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>              <span class="at">area      =</span> <span class="fu">era5_area</span>(bbox),</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>              <span class="at">dir       =</span> dir_era5)         <span class="co"># set in config.R (example: data/example/era5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Example data: you can skip the download">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Example data: you can skip the download
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The ERA5 files for the example (Hesse bounding box, 2018–2020) already exist in <code>data/example/era5/</code>, so the download chunk above does not have to be run. With your own data, you run it exactly as shown.</p>
+</div>
+</div>
+</section>
+<section id="monthly-files-optional" class="level3">
+<h3 class="anchored" data-anchor-id="monthly-files-optional">Monthly files (optional)</h3>
+<div class="callout callout-style-default callout-note callout-titled" title="Optional step: only for animals that move far">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Optional step: only for animals that move far
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If the positions of your animals shift strongly during the year – e.g.&nbsp;<strong>migratory birds</strong> that breed in Germany and winter in Spain – the bounding box of all fixes covers half of Europe, and the yearly files contain this whole area for every month, although the birds use only a small part of it at a time. Monthly files contain only the area around the fixes of each month.</p>
+<ul>
+<li><strong>Advantage:</strong> much smaller files, and much less data in total.</li>
+<li><strong>Price:</strong> about 12 times more requests. Every request waits in the CDS queue, so the whole download can take <strong>longer</strong> than with yearly files.</li>
+</ul>
+<p>For animals that stay in one region all year (such as the example data after clipping to Hesse), keep the yearly files: the area hardly gets smaller, but there are many more requests. If you skip this step, nothing changes.</p>
+</div>
+</div>
+<p><code>era5_months()</code> lists the months with fixes and computes the area of each month (fixes of the month plus <code>bbox_buffer_km</code>); <code>download_era5()</code> then downloads one file per variable and month:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>months <span class="ot">&lt;-</span> <span class="fu">era5_months</span>(tracks, <span class="at">buffer_km =</span> bbox_buffer_km)   <span class="co"># set in config.R (example: 30 km)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>months                                                        <span class="co"># one row per month: year, month, area</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">download_era5</span>(<span class="at">variables =</span> era5_variables,   <span class="co"># set in config.R (example: 9 variables)</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>              <span class="at">months    =</span> months,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>              <span class="at">dir       =</span> dir_era5)         <span class="co"># set in config.R (example: data/example/era5)</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">check_era5_files</span>(era5_variables, <span class="at">dir =</span> dir_era5, <span class="at">months =</span> months)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="downloading-your-own-data" class="level3">
+<h3 class="anchored" data-anchor-id="downloading-your-own-data">Downloading your own data</h3>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data: downloading your own ERA5 files">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data: downloading your own ERA5 files
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Create a CDS account, store your access token and accept the ERA5 licences (<a href="01-setup.html" class="quarto-xref"><span>1 Setup</span></a>).</li>
+<li>In <code>config.R</code>, set <code>use_example_data &lt;- FALSE</code>. The ERA5 folder <code>dir_era5</code> then switches automatically from <code>data/example/era5</code> to <strong><code>data/raw/era5</code></strong>, where the downloaded files are saved. (To use another folder, change <code>dir_era5</code> in <code>config.R</code>, section 7.)</li>
+<li>If needed, change the variables in <code>era5_variables</code> in <code>config.R</code> (see above).</li>
+<li>Run chapter 3 first. Its result decides the area: the fixes (<code>tracks</code>) and, for yearly files, the bounding box (<code>bbox</code>: around the study area if you clipped the data, otherwise around all fixes).</li>
+<li><strong>Yearly files:</strong> in <code>config.R</code>, set <code>era5_years</code> to the years of your fixes, then run the chunk <code>era5-download</code>. <strong>Monthly files:</strong> nothing to set – years, months and areas are taken from the fixes; run the chunk <code>era5-download-monthly</code>.</li>
+<li>Nothing else has to be changed: the annotation below reads the files from the same folder and finds yearly and monthly files by their names.</li>
+</ol>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="The download takes several hours">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>The download takes several hours
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Even for a small region such as the example bounding box, <strong>expect the download to take several hours</strong>. Requests to the CDS are put in a <strong>queue</strong>; depending on how busy the CDS is, each request waits from a few minutes to several hours before the data are delivered (in our test, about 10–15 minutes per file). The example needs 9 variables × 3 years = 27 requests, so plan for a few hours up to a day – e.g.&nbsp;start it in the evening and let it run overnight.</p>
+<p>With monthly files, there are about 12 times more requests (e.g.&nbsp;9 variables × 36 months = 324), but each is small (in our test, one monthly file for the example area was delivered in less than a minute; this depends on how busy the CDS is).</p>
+<p>You do not have to watch it: files that already exist are skipped, so if R is closed or the connection breaks, simply run <code>download_era5()</code> again. Failed requests are repeated automatically after a pause.</p>
+<p>The size of the files grows with the area and the number of years: the 27 files for the Hesse bounding box need about 100 MB, the same files for the whole range of the example birds (Spain to Germany) about 4 GB. This is why the bounding box should be as small as your question allows (chapter 3).</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="You already have ERA5 files for a larger region?">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>You already have ERA5 files for a larger region?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If you have downloaded ERA5 files for a larger area before (in the format above), you do not need to download again. Either put them into <code>dir_era5</code> – the annotation reads only the part it needs – or cut them to your bounding box with <code>crop_era5_files()</code>. If the large files are on the original 0.25° grid, the result is identical to a new download; if not, the function tells you (the values then differ slightly from the original grid values, typically by a few hundredths of a m/s or K):</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">crop_era5_files</span>(<span class="at">in_files =</span> <span class="fu">list.files</span>(<span class="st">"path/to/large/files"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.nc$"</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                                      <span class="at">full.names =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">area     =</span> <span class="fu">era5_area</span>(bbox),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">out_dir  =</span> dir_era5)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>Before annotating, check that all files are there:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">check_era5_files</span>(era5_variables, era5_years, dir_era5)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>All 27 ERA5 files found in data/example/era5</code></pre>
+</div>
+<div id="tbl-era5-files" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-era5-files-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: ERA5 files of the example.
+</figcaption>
+<div aria-describedby="tbl-era5-files-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">file_name</th>
+<th style="text-align: right;">year</th>
+<th style="text-align: left;">exists</th>
+<th style="text-align: right;">size_mb</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">22</td>
+<td style="text-align: left;">pl_geopot</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">23</td>
+<td style="text-align: left;">pl_geopot</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">24</td>
+<td style="text-align: left;">pl_geopot</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">25</td>
+<td style="text-align: left;">pl_temp</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">26</td>
+<td style="text-align: left;">pl_temp</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">27</td>
+<td style="text-align: left;">pl_temp</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">19</td>
+<td style="text-align: left;">sl_surface_geopot</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">0.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">20</td>
+<td style="text-align: left;">sl_surface_geopot</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">0.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">21</td>
+<td style="text-align: left;">sl_surface_geopot</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">0.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">16</td>
+<td style="text-align: left;">sl_surface_pressure</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">17</td>
+<td style="text-align: left;">sl_surface_pressure</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">18</td>
+<td style="text-align: left;">sl_surface_pressure</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">13</td>
+<td style="text-align: left;">sl_surface_temp</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">14</td>
+<td style="text-align: left;">sl_surface_temp</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">15</td>
+<td style="text-align: left;">sl_surface_temp</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">3.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">7</td>
+<td style="text-align: left;">sl_wind_u_100m</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">sl_wind_u_100m</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">sl_wind_u_100m</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">sl_wind_u_10m</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">sl_wind_u_10m</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">sl_wind_u_10m</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">10</td>
+<td style="text-align: left;">sl_wind_v_100m</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">11</td>
+<td style="text-align: left;">sl_wind_v_100m</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">12</td>
+<td style="text-align: left;">sl_wind_v_100m</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">sl_wind_v_10m</td>
+<td style="text-align: right;">2018</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">sl_wind_v_10m</td>
+<td style="text-align: right;">2019</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">sl_wind_v_10m</td>
+<td style="text-align: right;">2020</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+</section>
+<section id="annotating-the-fixes" class="level2">
+<h2 class="anchored" data-anchor-id="annotating-the-fixes">Annotating the fixes</h2>
+<p>ERA5 gives one value per grid point and full hour. A GPS fix, however, lies somewhere between four grid points and somewhere between two full hours. Its weather is therefore <strong>interpolated</strong>:</p>
+<ul>
+<li><strong>in space – bilinear:</strong> the value at the fix is the weighted mean of the four surrounding grid points; the closer a grid point, the higher its weight.</li>
+<li><strong>in time – linear:</strong> the value is computed for the full hour before and the full hour after the fix and weighted by the time to these hours. A fix at 12:15 gets ¾ of the 12:00 value and ¼ of the 13:00 value.</li>
+</ul>
+<p>Interpolating in time matters: within an hour, temperature can change by more than 1 °C and wind speed by several m/s. Simply taking the value of the nearest or the next full hour would shift the weather by up to an hour.</p>
+<p><code>annotate_era5()</code> does this for all variables. It reads only the part of each file that is needed (the grid points around the fixes, the hours around the fixes), so even large data sets are processed within minutes.</p>
+<p>The approach follows the ERA5 workflow of <span class="citation" data-cites="safi2024era5move2">Safi (<a href="references.html#ref-safi2024era5move2" role="doc-biblioref">2024</a>)</span> (for <code>move2</code> objects). The same download and annotation code is also available as stand-alone scripts for plain tables (CSV files), independent of this tutorial <span class="citation" data-cites="becker2026era5annotation">(<a href="references.html#ref-becker2026era5annotation" role="doc-biblioref">Becker 2026</a>)</span>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">annotate_era5</span>(tracks,</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>                        <span class="at">variables  =</span> era5_variables,    <span class="co"># set in config.R (example: 9 variables)</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                        <span class="at">dir        =</span> dir_era5,          <span class="co"># set in config.R (example: data/example/era5)</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                        <span class="at">workers    =</span> era5_workers,      <span class="co"># set in config.R (example: 1)</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>                        <span class="at">chunk_days =</span> era5_chunk_days)   <span class="co"># set in config.R (example: 31 days)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_u10 (sl_wind_u_10m) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_v10 (sl_wind_v_10m) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_u100 (sl_wind_u_100m) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_v100 (sl_wind_v_100m) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_t2m (sl_surface_temp) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_msl (sl_surface_pressure) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_z_surface (sl_surface_geopot) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_z_900 (pl_geopot) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  era5_t_900 (pl_temp) ...</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Annotated 166,278 fixes with 9 ERA5 variables in 0.1 min.</code></pre>
+</div>
+</div>
+<p>The units of the new columns, as stored in the ERA5 files, and the number of fixes without a value:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(tracks, <span class="st">"era5_units"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-era5-units" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-era5-units-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: New ERA5 columns, their units and the number of fixes without a value.
+</figcaption>
+<div aria-describedby="tbl-era5-units-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">column</th>
+<th style="text-align: left;">unit</th>
+<th style="text-align: right;">missing</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">era5_u10</td>
+<td style="text-align: left;">m s^-1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">era5_v10</td>
+<td style="text-align: left;">m s^-1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">era5_u100</td>
+<td style="text-align: left;">m s^-1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">era5_v100</td>
+<td style="text-align: left;">m s^-1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">era5_t2m</td>
+<td style="text-align: left;">K</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">era5_msl</td>
+<td style="text-align: left;">Pa</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">era5_z_surface</td>
+<td style="text-align: left;">m^2 s^-2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">era5_z_900</td>
+<td style="text-align: left;">m^2 s^-2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">era5_t_900</td>
+<td style="text-align: left;">K</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Fixes without a value lie outside the ERA5 files in space (bounding box too small) or time (a year missing). In the example, every fix has a value.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Adjust for your data: large areas and memory">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Adjust for your data: large areas and memory
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The files are read in blocks: for each block of <code>era5_chunk_days</code> days (default 31), only the rectangle of grid points around the fixes of that block is read. The memory needed per block is</p>
+<p><em>grid points east–west × grid points north–south × hours × 8 bytes</em>,</p>
+<p>e.g.&nbsp;less than 1 MB for Hesse, about 50 MB for Spain to Germany and about 250 MB for the whole of Europe (281 × 153 grid points, 31 days). This works on a normal computer. If R stops with an error about memory (“cannot allocate vector”), reduce <code>era5_chunk_days</code> in <code>config.R</code> (e.g.&nbsp;to 7); smaller blocks only take a little longer.</p>
+<p><strong>Parallel processing:</strong> with <code>era5_workers</code> larger than 1, several variables are processed at the same time (package <code>future</code>). For the example this is not needed (it takes well under a minute). For millions of fixes, 2–4 workers can save time – but each worker needs its own memory, so the memory per block is multiplied by the number of workers.</p>
+</div>
+</div>
+<section id="plausibility-check" class="level3">
+<h3 class="anchored" data-anchor-id="plausibility-check">Plausibility check</h3>
+<p>A quick look at the values shows whether the annotation worked. Temperatures are converted from Kelvin to °C here only for the plot:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>one <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(individual_local_identifier <span class="sc">==</span> individual_local_identifier[<span class="dv">1</span>],</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>         <span class="fu">format</span>(timestamp, <span class="st">"%Y"</span>) <span class="sc">==</span> <span class="fu">format</span>(timestamp[<span class="dv">1</span>], <span class="st">"%Y"</span>))</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(one, <span class="fu">aes</span>(timestamp, era5_t2m <span class="sc">-</span> <span class="fl">273.15</span>)) <span class="sc">+</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.3</span>, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Temperature at 2 m (°C)"</span>,</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="fu">paste</span>(one<span class="sc">$</span>individual_local_identifier[<span class="dv">1</span>], <span class="fu">format</span>(one<span class="sc">$</span>timestamp[<span class="dv">1</span>], <span class="st">"%Y"</span>))) <span class="sc">+</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-era5-temp" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-era5-temp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="04-era5_files/figure-html/fig-era5-temp-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-era5-temp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Air temperature at 2 m (ERA5) at the fixes of one individual over one year. The seasonal course and the daily fluctuations are clearly visible.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>tracks <span class="sc">|&gt;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">reframe</span>(<span class="at">statistic =</span> <span class="fu">c</span>(<span class="st">"minimum"</span>, <span class="st">"median"</span>, <span class="st">"maximum"</span>),</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>          <span class="fu">across</span>(<span class="fu">all_of</span>(era5_variables<span class="sc">$</span>column),</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>                 <span class="cf">function</span>(x) <span class="fu">round</span>(<span class="fu">quantile</span>(x, <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">1</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="tbl-era5-summary" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-era5-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Summary of the annotated weather variables (original ERA5 units).
+</figcaption>
+<div aria-describedby="tbl-era5-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 9%">
+<col style="width: 8%">
+<col style="width: 8%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 8%">
+<col style="width: 8%">
+<col style="width: 14%">
+<col style="width: 10%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">statistic</th>
+<th style="text-align: right;">era5_u10</th>
+<th style="text-align: right;">era5_v10</th>
+<th style="text-align: right;">era5_u100</th>
+<th style="text-align: right;">era5_v100</th>
+<th style="text-align: right;">era5_t2m</th>
+<th style="text-align: right;">era5_msl</th>
+<th style="text-align: right;">era5_z_surface</th>
+<th style="text-align: right;">era5_z_900</th>
+<th style="text-align: right;">era5_t_900</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">minimum</td>
+<td style="text-align: right;">-7.9</td>
+<td style="text-align: right;">-7.0</td>
+<td style="text-align: right;">-11.9</td>
+<td style="text-align: right;">-10.7</td>
+<td style="text-align: right;">261.3</td>
+<td style="text-align: right;">98687.7</td>
+<td style="text-align: right;">1639.3</td>
+<td style="text-align: right;">7361.8</td>
+<td style="text-align: right;">256.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">median</td>
+<td style="text-align: right;">0.2</td>
+<td style="text-align: right;">-0.2</td>
+<td style="text-align: right;">0.4</td>
+<td style="text-align: right;">-0.3</td>
+<td style="text-align: right;">289.7</td>
+<td style="text-align: right;">101670.5</td>
+<td style="text-align: right;">3713.7</td>
+<td style="text-align: right;">10111.8</td>
+<td style="text-align: right;">284.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">maximum</td>
+<td style="text-align: right;">12.3</td>
+<td style="text-align: right;">9.9</td>
+<td style="text-align: right;">19.3</td>
+<td style="text-align: right;">15.6</td>
+<td style="text-align: right;">309.6</td>
+<td style="text-align: right;">103998.7</td>
+<td style="text-align: right;">4522.0</td>
+<td style="text-align: right;">11656.9</td>
+<td style="text-align: right;">301.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+</section>
+<section id="saving-the-result" class="level2">
+<h2 class="anchored" data-anchor-id="saving-the-result">Saving the result</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(tracks, file_tracks_era5)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">message</span>(<span class="st">"Saved "</span>, <span class="fu">format</span>(<span class="fu">nrow</span>(tracks), <span class="at">big.mark =</span> <span class="st">","</span>), <span class="st">" fixes to "</span>, file_tracks_era5)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Saved 166,278 fixes to data/processed/04_tracks_era5.rds</code></pre>
+</div>
+</div>
+<p>Chapter 5 derives further variables from these columns: wind speed and direction, wind at the hub height of wind turbines, the temperature lapse rate, and the time since sunrise.</p>
+
+
+<!-- -->
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-becker2026era5annotation" class="csl-entry" role="listitem">
+Becker, Marcel. 2026. <em><span>ERA5-Data-Annotation</span>: <span>ERA5</span> Weather Annotation for <span>GPS</span> Tracking Data</em>. Zenodo (all versions). <a href="https://doi.org/10.5281/zenodo.20392351">https://doi.org/10.5281/zenodo.20392351</a>.
+</div>
+<div id="ref-c3s2025era5pressure" class="csl-entry" role="listitem">
+Copernicus Climate Change Service. 2025a. <em><span>ERA5</span> Hourly Data on Pressure Levels from 1940 to Present</em>. Copernicus Climate Change Service (C3S) Climate Data Store (CDS). <a href="https://doi.org/10.24381/cds.bd0915c6">https://doi.org/10.24381/cds.bd0915c6</a>.
+</div>
+<div id="ref-c3s2025era5single" class="csl-entry" role="listitem">
+Copernicus Climate Change Service. 2025b. <em><span>ERA5</span> Hourly Data on Single Levels from 1940 to Present</em>. Copernicus Climate Change Service (C3S) Climate Data Store (CDS). <a href="https://doi.org/10.24381/cds.adbb2d47">https://doi.org/10.24381/cds.adbb2d47</a>.
+</div>
+<div id="ref-hersbach2020era5" class="csl-entry" role="listitem">
+<span class="nocase">Hersbach, Hans, Bill Bell, Paul Berrisford, et al.</span> 2020. <span>“The <span>ERA5</span> Global Reanalysis.”</span> <em>Quarterly Journal of the Royal Meteorological Society</em> 146 (730): 1999–2049. <a href="https://doi.org/10.1002/qj.3803">https://doi.org/10.1002/qj.3803</a>.
+</div>
+<div id="ref-safi2024era5move2" class="csl-entry" role="listitem">
+Safi, Kamran. 2024. <em><span class="nocase">ERA5_move2</span>: Code to Download and Annotate <span>ERA5</span> Reanalysis Data for the Move2 Object Class</em>. GitHub repository. <a href="https://github.com/kamransafi/ERA5_move2">https://github.com/kamransafi/ERA5_move2</a>.
+</div>
+</div>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marcel-be\.github\.io\/movement-data-prep-tutorial\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./03-study-area.html" class="pagination-link" aria-label="3 Study area and period (optional)">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">3 Study area and period (optional)</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./05-derived-variables.html" class="pagination-link" aria-label="5 Derived weather and time variables">
+        <span class="nav-page-text"><span class="chapter-title">5 Derived weather and time variables</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># 4 Weather data from ERA5 {#sec-era5}</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>Flight behaviour of soaring birds depends strongly on the weather: wind, temperature and air pressure. This chapter adds weather data to every GPS fix. The weather data come from **ERA5**, the global weather reanalysis of the European Centre for Medium-Range Weather Forecasts (ECMWF) <span class="co">[</span><span class="ot">@hersbach2020era5</span><span class="co">]</span>. They are provided by the Copernicus Climate Data Store as two data sets, *single levels* [@c3s2025era5single] and *pressure levels* <span class="co">[</span><span class="ot">@c3s2025era5pressure</span><span class="co">]</span>; cite both data sets when you use them. A reanalysis combines weather observations of the whole world with a weather model and provides a complete, consistent picture of the atmosphere:</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**every hour**, from 1940 until a few days ago,</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>on a grid of **0.25° × 0.25°** (in Central Europe about 28 km north–south and 18 km east–west),</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>at the surface and at many heights in the atmosphere.</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>The chapter has two parts:</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**Download** the ERA5 files for the bounding box from chapter 3 (only needed for your own data; for the example data, the files already exist).</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Annotate** the fixes: interpolate the weather to the position and time of every fix.</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr, <span class="at">warn.conflicts =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb25-20"><a href="#cb25-20" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb25-21"><a href="#cb25-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-22"><a href="#cb25-22" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"config.R"</span>)          <span class="co"># settings</span></span>
+<span id="cb25-23"><a href="#cb25-23" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/utils.R"</span>)         <span class="co"># helper functions ...</span></span>
+<span id="cb25-24"><a href="#cb25-24" aria-hidden="true" tabindex="-1"></a><span class="fu">load_tutorial_functions</span>()   <span class="co"># ... and all other functions in R/</span></span>
+<span id="cb25-25"><a href="#cb25-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-26"><a href="#cb25-26" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(file_tracks_area)   <span class="co"># result of chapter 3</span></span>
+<span id="cb25-27"><a href="#cb25-27" aria-hidden="true" tabindex="-1"></a>bbox   <span class="ot">&lt;-</span> <span class="fu">read_bbox</span>(file_bbox)        <span class="co"># bounding box from chapter 3</span></span>
+<span id="cb25-28"><a href="#cb25-28" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-29"><a href="#cb25-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-30"><a href="#cb25-30" aria-hidden="true" tabindex="-1"></a><span class="fu">## Which weather variables?</span></span>
+<span id="cb25-31"><a href="#cb25-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-32"><a href="#cb25-32" aria-hidden="true" tabindex="-1"></a>The table lists the variables used in this tutorial. They are set in <span class="in">`config.R`</span> (<span class="in">`era5_variables`</span>).</span>
+<span id="cb25-33"><a href="#cb25-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-34"><a href="#cb25-34" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Column <span class="pp">|</span> ERA5 variable <span class="pp">|</span> Unit in ERA5 <span class="pp">|</span> Used for <span class="pp">|</span></span>
+<span id="cb25-35"><a href="#cb25-35" aria-hidden="true" tabindex="-1"></a><span class="pp">|----|----|----|----|</span></span>
+<span id="cb25-36"><a href="#cb25-36" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`era5_u10`</span>, <span class="in">`era5_v10`</span> <span class="pp">|</span> wind at 10 m above ground, east–west (u) and north–south (v) component <span class="pp">|</span> m/s <span class="pp">|</span> wind speed and direction (chapter 5) <span class="pp">|</span></span>
+<span id="cb25-37"><a href="#cb25-37" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`era5_u100`</span>, <span class="in">`era5_v100`</span> <span class="pp">|</span> the same at 100 m above ground <span class="pp">|</span> m/s <span class="pp">|</span> wind at hub height of wind turbines (chapter 5) <span class="pp">|</span></span>
+<span id="cb25-38"><a href="#cb25-38" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`era5_t2m`</span> <span class="pp">|</span> air temperature 2 m above ground <span class="pp">|</span> K <span class="pp">|</span> barometric height correction (chapter 6) <span class="pp">|</span></span>
+<span id="cb25-39"><a href="#cb25-39" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`era5_msl`</span> <span class="pp">|</span> air pressure reduced to mean sea level <span class="pp">|</span> Pa <span class="pp">|</span> barometric height correction (chapter 6) <span class="pp">|</span></span>
+<span id="cb25-40"><a href="#cb25-40" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`era5_z_surface`</span> <span class="pp">|</span> geopotential of the ground surface (≈ ground height × 9.81) <span class="pp">|</span> m²/s² <span class="pp">|</span> barometric height correction (chapter 6) <span class="pp">|</span></span>
+<span id="cb25-41"><a href="#cb25-41" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`era5_z_900`</span> <span class="pp">|</span> geopotential of the 900 hPa pressure level (≈ 1,000 m a.s.l.) <span class="pp">|</span> m²/s² <span class="pp">|</span> temperature lapse rate (chapter 5) <span class="pp">|</span></span>
+<span id="cb25-42"><a href="#cb25-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`era5_t_900`</span> <span class="pp">|</span> air temperature at the 900 hPa pressure level <span class="pp">|</span> K <span class="pp">|</span> temperature lapse rate (chapter 5) <span class="pp">|</span></span>
+<span id="cb25-43"><a href="#cb25-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-44"><a href="#cb25-44" aria-hidden="true" tabindex="-1"></a>: ERA5 variables used in this tutorial. Units are converted where the variables are used (K → °C, Pa → hPa, geopotential → metres).</span>
+<span id="cb25-45"><a href="#cb25-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-46"><a href="#cb25-46" aria-hidden="true" tabindex="-1"></a>**Single levels and pressure levels.** ERA5 comes as two data sets: *single levels* contain variables at or near the surface (wind at 10 m and 100 m, temperature at 2 m, ...); *pressure levels* contain variables at fixed air pressures (e.g. 900 hPa), i.e. at a certain height in the atmosphere. In <span class="in">`era5_variables`</span>, <span class="in">`pressure_level = NA`</span> means single level.</span>
+<span id="cb25-47"><a href="#cb25-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-48"><a href="#cb25-48" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data"}</span>
+<span id="cb25-49"><a href="#cb25-49" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Other variables:** ERA5 offers many more variables that may matter for your species, e.g. precipitation (<span class="in">`total_precipitation`</span>), the height of the atmospheric boundary layer, which limits how high thermals reach (<span class="in">`boundary_layer_height`</span>), the energy available for convection (<span class="in">`convective_available_potential_energy`</span>), the heat flux from the ground that drives thermals (<span class="in">`surface_sensible_heat_flux`</span>) or vertical air movement on pressure levels (<span class="in">`vertical_velocity`</span>). To add one, add a row to <span class="in">`era5_variables`</span> in <span class="in">`config.R`</span>; download and annotation then work without any other change. The CDS names of all variables are listed on the download pages of the <span class="co">[</span><span class="ot">single levels</span><span class="co">](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=download)</span> and <span class="co">[</span><span class="ot">pressure levels</span><span class="co">](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels?tab=download)</span>. Example for precipitation: <span class="in">`file_name = "sl_surface_prec"`</span>, <span class="in">`variable = "total_precipitation"`</span>, <span class="in">`pressure_level = NA`</span>, <span class="in">`column = "era5_precipitation"`</span>. Note that some variables (precipitation, heat fluxes) are *accumulated* over the hour, i.e. a sum, not an instantaneous value.</span>
+<span id="cb25-50"><a href="#cb25-50" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Other pressure level:** 900 hPa lies at about 1,000 m above sea level. For a study area in the mountains, choose a level clearly above the ground (e.g. 700 hPa ≈ 3,000 m).</span>
+<span id="cb25-51"><a href="#cb25-51" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wind at the flight height of high-flying species:** for birds that often fly several hundred metres or kilometres high (e.g. storks soaring in thermals or on migration), wind can be interpolated in height between several pressure levels; @safi2024era5move2 shows how. This is not part of the tutorial: red kites mostly fly below about 200 m, where the pressure levels are often below the ground or far apart, and wind at 10 m and 100 m extrapolated with the power law (chapter 5) is more accurate.</span>
+<span id="cb25-52"><a href="#cb25-52" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Years:** for yearly files, <span class="in">`era5_years`</span> must cover all years of your fixes (monthly files: taken from the fixes, see below).</span>
+<span id="cb25-53"><a href="#cb25-53" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb25-54"><a href="#cb25-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-55"><a href="#cb25-55" aria-hidden="true" tabindex="-1"></a><span class="fu">## Downloading ERA5 data</span></span>
+<span id="cb25-56"><a href="#cb25-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-57"><a href="#cb25-57" aria-hidden="true" tabindex="-1"></a>ERA5 data are downloaded from the <span class="co">[</span><span class="ot">Copernicus Climate Data Store (CDS)</span><span class="co">](https://cds.climate.copernicus.eu)</span>. You need a free account and your personal access token stored on your computer (see @sec-setup). The function <span class="in">`download_era5()`</span> sends one request per file and saves the files in the folder <span class="in">`dir_era5`</span>. There are two ways to split the data into files:</span>
+<span id="cb25-58"><a href="#cb25-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-59"><a href="#cb25-59" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span>   <span class="pp">|</span> Yearly files (**default**) <span class="pp">|</span> Monthly files (optional) <span class="pp">|</span></span>
+<span id="cb25-60"><a href="#cb25-60" aria-hidden="true" tabindex="-1"></a><span class="pp">|----|----|----|</span></span>
+<span id="cb25-61"><a href="#cb25-61" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> File names <span class="pp">|</span> <span class="in">`ERA5_&lt;file_name&gt;_&lt;year&gt;.nc`</span>, e.g. <span class="in">`ERA5_sl_wind_u_10m_2018.nc`</span> <span class="pp">|</span> <span class="in">`ERA5_&lt;file_name&gt;_&lt;year&gt;_&lt;month&gt;.nc`</span>, e.g. <span class="in">`ERA5_sl_wind_u_10m_2018_03.nc`</span> <span class="pp">|</span></span>
+<span id="cb25-62"><a href="#cb25-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Area <span class="pp">|</span> the bounding box from chapter 3 (study area or all fixes, plus buffer), the same for all years <span class="pp">|</span> one box per month, around the fixes of that month (plus buffer) <span class="pp">|</span></span>
+<span id="cb25-63"><a href="#cb25-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Which years / months <span class="pp">|</span> <span class="in">`era5_years`</span> in <span class="in">`config.R`</span> <span class="pp">|</span> all months with fixes, taken from the data <span class="pp">|</span></span>
+<span id="cb25-64"><a href="#cb25-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Number of requests <span class="pp">|</span> variables × years <span class="pp">|</span> variables × months (about 12 times more) <span class="pp">|</span></span>
+<span id="cb25-65"><a href="#cb25-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Use for <span class="pp">|</span> animals that stay in one region all year (as the example) <span class="pp">|</span> animals that move far during the year, e.g. migratory birds <span class="pp">|</span></span>
+<span id="cb25-66"><a href="#cb25-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-67"><a href="#cb25-67" aria-hidden="true" tabindex="-1"></a>: The two ways of downloading ERA5 data. The annotation (below) works with both.</span>
+<span id="cb25-68"><a href="#cb25-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-69"><a href="#cb25-69" aria-hidden="true" tabindex="-1"></a>In both cases, the corners of the requested area are rounded outwards to the next 0.25° grid line. This matters: if the corners are not multiples of 0.25° (e.g. 7.31° instead of 7.25°), the CDS does not deliver the original grid values but interpolates them to a grid shifted to your corners.</span>
+<span id="cb25-70"><a href="#cb25-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-71"><a href="#cb25-71" aria-hidden="true" tabindex="-1"></a><span class="fu">### Yearly files (default)</span></span>
+<span id="cb25-72"><a href="#cb25-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-73"><a href="#cb25-73" aria-hidden="true" tabindex="-1"></a>One file per variable and year, all for the bounding box from chapter 3:</span>
+<span id="cb25-74"><a href="#cb25-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-77"><a href="#cb25-77" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-78"><a href="#cb25-78" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: era5-area</span></span>
+<span id="cb25-79"><a href="#cb25-79" aria-hidden="true" tabindex="-1"></a><span class="fu">era5_area</span>(bbox)    <span class="co"># north, west, south, east in degrees</span></span>
+<span id="cb25-80"><a href="#cb25-80" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-81"><a href="#cb25-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-84"><a href="#cb25-84" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-85"><a href="#cb25-85" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: era5-download</span></span>
+<span id="cb25-86"><a href="#cb25-86" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb25-87"><a href="#cb25-87" aria-hidden="true" tabindex="-1"></a><span class="fu">download_era5</span>(<span class="at">variables =</span> era5_variables,   <span class="co"># set in config.R (example: 9 variables)</span></span>
+<span id="cb25-88"><a href="#cb25-88" aria-hidden="true" tabindex="-1"></a>              <span class="at">years     =</span> era5_years,       <span class="co"># set in config.R (example: 2018:2020)</span></span>
+<span id="cb25-89"><a href="#cb25-89" aria-hidden="true" tabindex="-1"></a>              <span class="at">area      =</span> <span class="fu">era5_area</span>(bbox),</span>
+<span id="cb25-90"><a href="#cb25-90" aria-hidden="true" tabindex="-1"></a>              <span class="at">dir       =</span> dir_era5)         <span class="co"># set in config.R (example: data/example/era5)</span></span>
+<span id="cb25-91"><a href="#cb25-91" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-92"><a href="#cb25-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-93"><a href="#cb25-93" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Example data: you can skip the download"}</span>
+<span id="cb25-94"><a href="#cb25-94" aria-hidden="true" tabindex="-1"></a>The ERA5 files for the example (Hesse bounding box, 2018–2020) already exist in <span class="in">`data/example/era5/`</span>, so the download chunk above does not have to be run. With your own data, you run it exactly as shown.</span>
+<span id="cb25-95"><a href="#cb25-95" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb25-96"><a href="#cb25-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-97"><a href="#cb25-97" aria-hidden="true" tabindex="-1"></a><span class="fu">### Monthly files (optional)</span></span>
+<span id="cb25-98"><a href="#cb25-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-99"><a href="#cb25-99" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Optional step: only for animals that move far"}</span>
+<span id="cb25-100"><a href="#cb25-100" aria-hidden="true" tabindex="-1"></a>If the positions of your animals shift strongly during the year – e.g. **migratory birds** that breed in Germany and winter in Spain – the bounding box of all fixes covers half of Europe, and the yearly files contain this whole area for every month, although the birds use only a small part of it at a time. Monthly files contain only the area around the fixes of each month.</span>
+<span id="cb25-101"><a href="#cb25-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-102"><a href="#cb25-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Advantage:** much smaller files, and much less data in total.</span>
+<span id="cb25-103"><a href="#cb25-103" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Price:** about 12 times more requests. Every request waits in the CDS queue, so the whole download can take **longer** than with yearly files.</span>
+<span id="cb25-104"><a href="#cb25-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-105"><a href="#cb25-105" aria-hidden="true" tabindex="-1"></a>For animals that stay in one region all year (such as the example data after clipping to Hesse), keep the yearly files: the area hardly gets smaller, but there are many more requests. If you skip this step, nothing changes.</span>
+<span id="cb25-106"><a href="#cb25-106" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb25-107"><a href="#cb25-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-108"><a href="#cb25-108" aria-hidden="true" tabindex="-1"></a><span class="in">`era5_months()`</span> lists the months with fixes and computes the area of each month (fixes of the month plus <span class="in">`bbox_buffer_km`</span>); <span class="in">`download_era5()`</span> then downloads one file per variable and month:</span>
+<span id="cb25-109"><a href="#cb25-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-112"><a href="#cb25-112" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-113"><a href="#cb25-113" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: era5-download-monthly</span></span>
+<span id="cb25-114"><a href="#cb25-114" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb25-115"><a href="#cb25-115" aria-hidden="true" tabindex="-1"></a>months <span class="ot">&lt;-</span> <span class="fu">era5_months</span>(tracks, <span class="at">buffer_km =</span> bbox_buffer_km)   <span class="co"># set in config.R (example: 30 km)</span></span>
+<span id="cb25-116"><a href="#cb25-116" aria-hidden="true" tabindex="-1"></a>months                                                        <span class="co"># one row per month: year, month, area</span></span>
+<span id="cb25-117"><a href="#cb25-117" aria-hidden="true" tabindex="-1"></a><span class="fu">download_era5</span>(<span class="at">variables =</span> era5_variables,   <span class="co"># set in config.R (example: 9 variables)</span></span>
+<span id="cb25-118"><a href="#cb25-118" aria-hidden="true" tabindex="-1"></a>              <span class="at">months    =</span> months,</span>
+<span id="cb25-119"><a href="#cb25-119" aria-hidden="true" tabindex="-1"></a>              <span class="at">dir       =</span> dir_era5)         <span class="co"># set in config.R (example: data/example/era5)</span></span>
+<span id="cb25-120"><a href="#cb25-120" aria-hidden="true" tabindex="-1"></a><span class="fu">check_era5_files</span>(era5_variables, <span class="at">dir =</span> dir_era5, <span class="at">months =</span> months)</span>
+<span id="cb25-121"><a href="#cb25-121" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-122"><a href="#cb25-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-123"><a href="#cb25-123" aria-hidden="true" tabindex="-1"></a><span class="fu">### Downloading your own data</span></span>
+<span id="cb25-124"><a href="#cb25-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-125"><a href="#cb25-125" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data: downloading your own ERA5 files"}</span>
+<span id="cb25-126"><a href="#cb25-126" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>Create a CDS account, store your access token and accept the ERA5 licences (@sec-setup).</span>
+<span id="cb25-127"><a href="#cb25-127" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>In <span class="in">`config.R`</span>, set <span class="in">`use_example_data &lt;- FALSE`</span>. The ERA5 folder <span class="in">`dir_era5`</span> then switches automatically from <span class="in">`data/example/era5`</span> to **`data/raw/era5`**, where the downloaded files are saved. (To use another folder, change <span class="in">`dir_era5`</span> in <span class="in">`config.R`</span>, section 7.)</span>
+<span id="cb25-128"><a href="#cb25-128" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>If needed, change the variables in <span class="in">`era5_variables`</span> in <span class="in">`config.R`</span> (see above).</span>
+<span id="cb25-129"><a href="#cb25-129" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>Run chapter 3 first. Its result decides the area: the fixes (<span class="in">`tracks`</span>) and, for yearly files, the bounding box (<span class="in">`bbox`</span>: around the study area if you clipped the data, otherwise around all fixes).</span>
+<span id="cb25-130"><a href="#cb25-130" aria-hidden="true" tabindex="-1"></a><span class="ss">5.  </span>**Yearly files:** in `config.R`, set `era5_years` to the years of your fixes, then run the chunk `era5-download`. **Monthly files:** nothing to set – years, months and areas are taken from the fixes; run the chunk <span class="in">`era5-download-monthly`</span>.</span>
+<span id="cb25-131"><a href="#cb25-131" aria-hidden="true" tabindex="-1"></a><span class="ss">6.  </span>Nothing else has to be changed: the annotation below reads the files from the same folder and finds yearly and monthly files by their names.</span>
+<span id="cb25-132"><a href="#cb25-132" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb25-133"><a href="#cb25-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-134"><a href="#cb25-134" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="The download takes several hours"}</span>
+<span id="cb25-135"><a href="#cb25-135" aria-hidden="true" tabindex="-1"></a>Even for a small region such as the example bounding box, **expect the download to take several hours**. Requests to the CDS are put in a **queue**; depending on how busy the CDS is, each request waits from a few minutes to several hours before the data are delivered (in our test, about 10–15 minutes per file). The example needs 9 variables × 3 years = 27 requests, so plan for a few hours up to a day – e.g. start it in the evening and let it run overnight.</span>
+<span id="cb25-136"><a href="#cb25-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-137"><a href="#cb25-137" aria-hidden="true" tabindex="-1"></a>With monthly files, there are about 12 times more requests (e.g. 9 variables × 36 months = 324), but each is small (in our test, one monthly file for the example area was delivered in less than a minute; this depends on how busy the CDS is).</span>
+<span id="cb25-138"><a href="#cb25-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-139"><a href="#cb25-139" aria-hidden="true" tabindex="-1"></a>You do not have to watch it: files that already exist are skipped, so if R is closed or the connection breaks, simply run <span class="in">`download_era5()`</span> again. Failed requests are repeated automatically after a pause.</span>
+<span id="cb25-140"><a href="#cb25-140" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-141"><a href="#cb25-141" aria-hidden="true" tabindex="-1"></a>The size of the files grows with the area and the number of years: the 27 files for the Hesse bounding box need about 100 MB, the same files for the whole range of the example birds (Spain to Germany) about 4 GB. This is why the bounding box should be as small as your question allows (chapter 3).</span>
+<span id="cb25-142"><a href="#cb25-142" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb25-143"><a href="#cb25-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-144"><a href="#cb25-144" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip title="You already have ERA5 files for a larger region?"}</span>
+<span id="cb25-145"><a href="#cb25-145" aria-hidden="true" tabindex="-1"></a>If you have downloaded ERA5 files for a larger area before (in the format above), you do not need to download again. Either put them into <span class="in">`dir_era5`</span> – the annotation reads only the part it needs – or cut them to your bounding box with <span class="in">`crop_era5_files()`</span>. If the large files are on the original 0.25° grid, the result is identical to a new download; if not, the function tells you (the values then differ slightly from the original grid values, typically by a few hundredths of a m/s or K):</span>
+<span id="cb25-146"><a href="#cb25-146" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-149"><a href="#cb25-149" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-150"><a href="#cb25-150" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: era5-crop</span></span>
+<span id="cb25-151"><a href="#cb25-151" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb25-152"><a href="#cb25-152" aria-hidden="true" tabindex="-1"></a><span class="fu">crop_era5_files</span>(<span class="at">in_files =</span> <span class="fu">list.files</span>(<span class="st">"path/to/large/files"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.nc$"</span>,</span>
+<span id="cb25-153"><a href="#cb25-153" aria-hidden="true" tabindex="-1"></a>                                      <span class="at">full.names =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb25-154"><a href="#cb25-154" aria-hidden="true" tabindex="-1"></a>                <span class="at">area     =</span> <span class="fu">era5_area</span>(bbox),</span>
+<span id="cb25-155"><a href="#cb25-155" aria-hidden="true" tabindex="-1"></a>                <span class="at">out_dir  =</span> dir_era5)</span>
+<span id="cb25-156"><a href="#cb25-156" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-157"><a href="#cb25-157" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb25-158"><a href="#cb25-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-159"><a href="#cb25-159" aria-hidden="true" tabindex="-1"></a>Before annotating, check that all files are there:</span>
+<span id="cb25-160"><a href="#cb25-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-163"><a href="#cb25-163" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-164"><a href="#cb25-164" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-era5-files</span></span>
+<span id="cb25-165"><a href="#cb25-165" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "ERA5 files of the example."</span></span>
+<span id="cb25-166"><a href="#cb25-166" aria-hidden="true" tabindex="-1"></a><span class="fu">check_era5_files</span>(era5_variables, era5_years, dir_era5)</span>
+<span id="cb25-167"><a href="#cb25-167" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-168"><a href="#cb25-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-169"><a href="#cb25-169" aria-hidden="true" tabindex="-1"></a><span class="fu">## Annotating the fixes</span></span>
+<span id="cb25-170"><a href="#cb25-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-171"><a href="#cb25-171" aria-hidden="true" tabindex="-1"></a>ERA5 gives one value per grid point and full hour. A GPS fix, however, lies somewhere between four grid points and somewhere between two full hours. Its weather is therefore **interpolated**:</span>
+<span id="cb25-172"><a href="#cb25-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-173"><a href="#cb25-173" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**in space – bilinear:** the value at the fix is the weighted mean of the four surrounding grid points; the closer a grid point, the higher its weight.</span>
+<span id="cb25-174"><a href="#cb25-174" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**in time – linear:** the value is computed for the full hour before and the full hour after the fix and weighted by the time to these hours. A fix at 12:15 gets ¾ of the 12:00 value and ¼ of the 13:00 value.</span>
+<span id="cb25-175"><a href="#cb25-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-176"><a href="#cb25-176" aria-hidden="true" tabindex="-1"></a>Interpolating in time matters: within an hour, temperature can change by more than 1 °C and wind speed by several m/s. Simply taking the value of the nearest or the next full hour would shift the weather by up to an hour.</span>
+<span id="cb25-177"><a href="#cb25-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-178"><a href="#cb25-178" aria-hidden="true" tabindex="-1"></a><span class="in">`annotate_era5()`</span> does this for all variables. It reads only the part of each file that is needed (the grid points around the fixes, the hours around the fixes), so even large data sets are processed within minutes.</span>
+<span id="cb25-179"><a href="#cb25-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-180"><a href="#cb25-180" aria-hidden="true" tabindex="-1"></a>The approach follows the ERA5 workflow of @safi2024era5move2 (for <span class="in">`move2`</span> objects). The same download and annotation code is also available as stand-alone scripts for plain tables (CSV files), independent of this tutorial <span class="co">[</span><span class="ot">@becker2026era5annotation</span><span class="co">]</span>.</span>
+<span id="cb25-181"><a href="#cb25-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-184"><a href="#cb25-184" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-185"><a href="#cb25-185" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: annotate</span></span>
+<span id="cb25-186"><a href="#cb25-186" aria-hidden="true" tabindex="-1"></a>tracks <span class="ot">&lt;-</span> <span class="fu">annotate_era5</span>(tracks,</span>
+<span id="cb25-187"><a href="#cb25-187" aria-hidden="true" tabindex="-1"></a>                        <span class="at">variables  =</span> era5_variables,    <span class="co"># set in config.R (example: 9 variables)</span></span>
+<span id="cb25-188"><a href="#cb25-188" aria-hidden="true" tabindex="-1"></a>                        <span class="at">dir        =</span> dir_era5,          <span class="co"># set in config.R (example: data/example/era5)</span></span>
+<span id="cb25-189"><a href="#cb25-189" aria-hidden="true" tabindex="-1"></a>                        <span class="at">workers    =</span> era5_workers,      <span class="co"># set in config.R (example: 1)</span></span>
+<span id="cb25-190"><a href="#cb25-190" aria-hidden="true" tabindex="-1"></a>                        <span class="at">chunk_days =</span> era5_chunk_days)   <span class="co"># set in config.R (example: 31 days)</span></span>
+<span id="cb25-191"><a href="#cb25-191" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-192"><a href="#cb25-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-193"><a href="#cb25-193" aria-hidden="true" tabindex="-1"></a>The units of the new columns, as stored in the ERA5 files, and the number of fixes without a value:</span>
+<span id="cb25-194"><a href="#cb25-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-197"><a href="#cb25-197" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-198"><a href="#cb25-198" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-era5-units</span></span>
+<span id="cb25-199"><a href="#cb25-199" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "New ERA5 columns, their units and the number of fixes without a value."</span></span>
+<span id="cb25-200"><a href="#cb25-200" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(tracks, <span class="st">"era5_units"</span>)</span>
+<span id="cb25-201"><a href="#cb25-201" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-202"><a href="#cb25-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-203"><a href="#cb25-203" aria-hidden="true" tabindex="-1"></a>Fixes without a value lie outside the ERA5 files in space (bounding box too small) or time (a year missing). In the example, every fix has a value.</span>
+<span id="cb25-204"><a href="#cb25-204" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-205"><a href="#cb25-205" aria-hidden="true" tabindex="-1"></a>::: {.callout-important title="Adjust for your data: large areas and memory"}</span>
+<span id="cb25-206"><a href="#cb25-206" aria-hidden="true" tabindex="-1"></a>The files are read in blocks: for each block of <span class="in">`era5_chunk_days`</span> days (default 31), only the rectangle of grid points around the fixes of that block is read. The memory needed per block is</span>
+<span id="cb25-207"><a href="#cb25-207" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-208"><a href="#cb25-208" aria-hidden="true" tabindex="-1"></a>*grid points east–west × grid points north–south × hours × 8 bytes*,</span>
+<span id="cb25-209"><a href="#cb25-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-210"><a href="#cb25-210" aria-hidden="true" tabindex="-1"></a>e.g. less than 1 MB for Hesse, about 50 MB for Spain to Germany and about 250 MB for the whole of Europe (281 × 153 grid points, 31 days). This works on a normal computer. If R stops with an error about memory ("cannot allocate vector"), reduce <span class="in">`era5_chunk_days`</span> in <span class="in">`config.R`</span> (e.g. to 7); smaller blocks only take a little longer.</span>
+<span id="cb25-211"><a href="#cb25-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-212"><a href="#cb25-212" aria-hidden="true" tabindex="-1"></a>**Parallel processing:** with <span class="in">`era5_workers`</span> larger than 1, several variables are processed at the same time (package <span class="in">`future`</span>). For the example this is not needed (it takes well under a minute). For millions of fixes, 2–4 workers can save time – but each worker needs its own memory, so the memory per block is multiplied by the number of workers.</span>
+<span id="cb25-213"><a href="#cb25-213" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb25-214"><a href="#cb25-214" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-215"><a href="#cb25-215" aria-hidden="true" tabindex="-1"></a><span class="fu">### Plausibility check</span></span>
+<span id="cb25-216"><a href="#cb25-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-217"><a href="#cb25-217" aria-hidden="true" tabindex="-1"></a>A quick look at the values shows whether the annotation worked. Temperatures are converted from Kelvin to °C here only for the plot:</span>
+<span id="cb25-218"><a href="#cb25-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-221"><a href="#cb25-221" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-222"><a href="#cb25-222" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-era5-temp</span></span>
+<span id="cb25-223"><a href="#cb25-223" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Air temperature at 2 m (ERA5) at the fixes of one individual over one year. The seasonal course and the daily fluctuations are clearly visible."</span></span>
+<span id="cb25-224"><a href="#cb25-224" aria-hidden="true" tabindex="-1"></a>one <span class="ot">&lt;-</span> tracks <span class="sc">|&gt;</span></span>
+<span id="cb25-225"><a href="#cb25-225" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(individual_local_identifier <span class="sc">==</span> individual_local_identifier[<span class="dv">1</span>],</span>
+<span id="cb25-226"><a href="#cb25-226" aria-hidden="true" tabindex="-1"></a>         <span class="fu">format</span>(timestamp, <span class="st">"%Y"</span>) <span class="sc">==</span> <span class="fu">format</span>(timestamp[<span class="dv">1</span>], <span class="st">"%Y"</span>))</span>
+<span id="cb25-227"><a href="#cb25-227" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(one, <span class="fu">aes</span>(timestamp, era5_t2m <span class="sc">-</span> <span class="fl">273.15</span>)) <span class="sc">+</span></span>
+<span id="cb25-228"><a href="#cb25-228" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.3</span>, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb25-229"><a href="#cb25-229" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Temperature at 2 m (°C)"</span>,</span>
+<span id="cb25-230"><a href="#cb25-230" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="fu">paste</span>(one<span class="sc">$</span>individual_local_identifier[<span class="dv">1</span>], <span class="fu">format</span>(one<span class="sc">$</span>timestamp[<span class="dv">1</span>], <span class="st">"%Y"</span>))) <span class="sc">+</span></span>
+<span id="cb25-231"><a href="#cb25-231" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span>
+<span id="cb25-232"><a href="#cb25-232" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-233"><a href="#cb25-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-236"><a href="#cb25-236" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-237"><a href="#cb25-237" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-era5-summary</span></span>
+<span id="cb25-238"><a href="#cb25-238" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Summary of the annotated weather variables (original ERA5 units)."</span></span>
+<span id="cb25-239"><a href="#cb25-239" aria-hidden="true" tabindex="-1"></a>tracks <span class="sc">|&gt;</span></span>
+<span id="cb25-240"><a href="#cb25-240" aria-hidden="true" tabindex="-1"></a>  <span class="fu">reframe</span>(<span class="at">statistic =</span> <span class="fu">c</span>(<span class="st">"minimum"</span>, <span class="st">"median"</span>, <span class="st">"maximum"</span>),</span>
+<span id="cb25-241"><a href="#cb25-241" aria-hidden="true" tabindex="-1"></a>          <span class="fu">across</span>(<span class="fu">all_of</span>(era5_variables<span class="sc">$</span>column),</span>
+<span id="cb25-242"><a href="#cb25-242" aria-hidden="true" tabindex="-1"></a>                 <span class="cf">function</span>(x) <span class="fu">round</span>(<span class="fu">quantile</span>(x, <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">1</span>)))</span>
+<span id="cb25-243"><a href="#cb25-243" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-244"><a href="#cb25-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-245"><a href="#cb25-245" aria-hidden="true" tabindex="-1"></a><span class="fu">## Saving the result</span></span>
+<span id="cb25-246"><a href="#cb25-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-249"><a href="#cb25-249" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-250"><a href="#cb25-250" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: save</span></span>
+<span id="cb25-251"><a href="#cb25-251" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(tracks, file_tracks_era5)</span>
+<span id="cb25-252"><a href="#cb25-252" aria-hidden="true" tabindex="-1"></a><span class="fu">message</span>(<span class="st">"Saved "</span>, <span class="fu">format</span>(<span class="fu">nrow</span>(tracks), <span class="at">big.mark =</span> <span class="st">","</span>), <span class="st">" fixes to "</span>, file_tracks_era5)</span>
+<span id="cb25-253"><a href="#cb25-253" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-254"><a href="#cb25-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-255"><a href="#cb25-255" aria-hidden="true" tabindex="-1"></a>Chapter 5 derives further variables from these columns: wind speed and direction, wind at the hub height of wind turbines, the temperature lapse rate, and the time since sunrise.</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

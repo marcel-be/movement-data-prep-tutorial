@@ -1,0 +1,278 @@
+# 7 Land cover {#sec-land-cover}
+
+To investigate the habitat use of your target species, you need to know above which landscape type or habitat the bird is flying or resting. This helps to explain much of its behaviour: red kites hunt over open land, breed at forest edges and avoid settlements. This chapter adds the **land cover at the position of every fix**:
+
+1.  **Download** the land-cover map CLCplus Backbone from WEkEO (only for your own data; you can also use any other land-cover map, e.g. a regional raster map, or a shapefile converted to a raster, see the end of step 1).
+2.  **Open** the map.
+3.  **Group** the classes into the categories of *your* analysis (example: forest, open land, sealed, water).
+4.  **Annotate** every fix with the land-cover class and group of the map cell it lies in.
+5.  **Optional:** compute the share of each group in a circle around every fix.
+6.  **Check** the result, e.g. by comparing the land cover at the fixes with the land cover of the study area.
+
+No fixes are removed in this chapter; only columns are added.
+
+## The land-cover map: CLCplus Backbone
+
+CLCplus Backbone is a land-cover map of Europe produced by the Copernicus Land Monitoring Service [@clcplus2023]. Compared with the well-known CORINE Land Cover (minimum mapping unit 25 ha), it is much more detailed:
+
+- **10 m resolution:** every 10 × 10 m cell has its own class, so small woods, hedgerows and villages are visible.
+- **11 land-cover classes** (@tbl-clcplus-classes). The classes describe what *covers* the ground (trees, grass, sealed surface), not how it is *used* (e.g. arable land and meadows both appear as herbaceous vegetation, but in different classes depending on whether the vegetation is permanent).
+- **Reference years** 2018, 2021 and 2023.
+- **Coverage:** the EEA member and cooperating countries (Europe incl. Turkey, UK, ...).
+
+```{r}
+#| label: setup
+#| warning: false
+library(dplyr, warn.conflicts = FALSE)
+library(tidyr)
+library(ggplot2)
+
+source("config.R")          # settings
+source("R/utils.R")         # helper functions ...
+load_tutorial_functions()   # ... and all other functions in R/
+
+tracks <- readRDS(file_tracks_height)   # result of chapter 6
+```
+
+```{r}
+#| label: tbl-clcplus-classes
+#| tbl-cap: "Raster values (codes) and classes of CLCplus Backbone. Codes 253–255 are technical codes, not land cover."
+clcplus_classes
+```
+
+## Step 1: Downloading CLCplus Backbone (only for your own data) {#sec-clcplus-download}
+
+::: {.callout-note title="Example data: you can skip the download"}
+The map for the example already exists: the 15 tiles that cover the bounding box of Hesse (reference year 2023) are in `data/example/clcplus_2023/`, exactly as `download_clcplus()` saves them. The download chunk below therefore does not have to be run. With your own data or study area, you run it exactly as shown.
+:::
+
+The map is distributed by **WEkEO**, the Copernicus data service. You need a free WEkEO account with user name and password stored in `.Renviron` (chapter 1). You do not need the WEkEO website or its map viewer: the download runs completely from R, through the WEkEO interface for programs (API). The newest version (2023) is delivered as **tiles of 100 × 100 km** (one zip file of 2–15 MB per tile). `download_clcplus()` searches all tiles that overlap the bounding box of chapter 3, downloads them one by one and unpacks them into the folder `dir_clcplus` (`data/raw/clcplus_2023/`).
+
+```{r}
+#| label: download
+#| eval: false
+client <- wekeo_client()   # logs in with WEKEO_USER / WEKEO_PASSWORD from .Renviron
+
+# Once per account: read and accept the licences of the WEkEO data sets.
+client$show_terms()
+client$terms_and_conditions(term_id = "all")
+
+bb <- read_bbox(file_bbox)   # bounding box from chapter 3
+file_status <- download_clcplus(client, bb,
+                                dir  = dir_clcplus,    # set in config.R (own data: "data/raw/clcplus_2023")
+                                year = clcplus_year)   # set in config.R (example: 2023)
+file_status
+```
+
+The download prints one line per tile. Each tile took about 25 s in our tests; most of this time the WEkEO server needs to prepare the file, so it depends on how busy the server is and, to a lesser degree, on your internet connection. Tiles that fail are retried automatically after two minutes; tiles that still fail are listed at the end – simply run `download_clcplus()` again later. Tiles that are already in the folder are never downloaded twice.
+
+The same download and annotation code is also available as stand-alone scripts for plain tables (CSV files), independent of this tutorial [@becker2026clcplusdownloader].
+
+::: {.callout-important title="Adjust for your data"}
+- **Folders:** set `use_example_data <- FALSE` in `config.R`. The tiles are then saved in `dir_clcplus` (**`data/raw/clcplus_<year>`**, e.g. `data/raw/clcplus_2023`), and step 2 reads the map from the same folder. Nothing else has to be changed.
+- **Bounding box:** the download covers the bounding box saved in chapter 3. If you have not run chapter 3, create it in the download chunk instead of reading it: replace `bb <- read_bbox(file_bbox)` by `bb <- get_bbox(tracks, buffer_km = bbox_buffer_km)` (the extent of all fixes plus a buffer, see chapter 3).
+- **Size of the area:** the Hesse bounding box needs 15 tiles (about 6 min, 200 MB), an area from Spain to Germany about 300 tiles (2–3 h). As in chapter 4, a smaller bounding box (chapter 3) means a faster download.
+- **Year:** `clcplus_year` in `config.R`. The default is the newest version, 2023. Land cover changes slowly, but clear-cuts, new settlements or bark-beetle damage in spruce forests can change single cells, so for older tracking data an earlier year may fit better.
+- **Older years (2018, 2021)** are not available as tiles, but only as **one file for the whole of Europe** (7–9 GB). `download_clcplus()` recognises this automatically: it downloads the big file once (this can take hours), cuts out the bounding box, saves it as `CLCplus_<year>_bbox.tif` and deletes the big file.
+- **Other maps and regions outside Europe:** CLCplus Backbone only covers Europe. Elsewhere, or if a more detailed regional map exists for your study area, you can use another land-cover map, e.g. the global ESA WorldCover (10 m). Any raster map with one integer code per class (e.g. a GeoTIFF) can be used: copy it into `data/raw/`, set `landcover_source` in `config.R` to the file and write a class table like `clcplus_classes` for it (columns `code` and `class`), which you pass to the functions below (`classes = my_classes`). A vector map (e.g. a shapefile of habitat types) must first be converted to a raster with integer codes, e.g. with `terra::rasterize()`; choose a cell size that fits the detail of the map (e.g. 10 m).
+:::
+
+## Step 2: Opening the map
+
+`read_land_cover()` opens either a folder of tiles (as in the example) or a single GeoTIFF. For a folder, it creates a **virtual raster** (VRT): a small text file (in the temporary folder of the R session) that lists all tiles, so that they behave like one large map. The tiles are not merged and not loaded into memory – R only reads the cells that are needed.
+
+```{r}
+#| label: read-map
+lc <- read_land_cover(landcover_source)   # set in config.R (example: folder "data/example/clcplus_2023")
+lc
+```
+
+The 15 tiles of the example together have 50,000 × 30,000 cells of 10 m (300 × 500 km) in the European coordinate system EPSG:3035. They cover the whole bounding box, i.e. more than the study area. @fig-land-cover-map shows the map together with the study area and the fixes.
+
+```{r}
+#| label: fig-land-cover-map
+#| fig-cap: "CLCplus Backbone (15 tiles, colours of the original legend) with the study area (black line) and a random sample of 5,000 fixes (dark blue). Dashed lines: borders of the 100 km tiles. The map is shown at reduced resolution."
+#| fig-height: 7
+# study area only if the data were clipped to it in chapter 3
+area <- if (clip_to_study_area) read_study_area(file_study_area) else NULL   # set in config.R (example: Hesse + 2 km buffer)
+set.seed(1)
+smp <- slice_sample(tracks, n = 5000)
+smp_xy <- terra::project(cbind(smp$location_long, smp$location_lat),
+                         from = "EPSG:4326", to = terra::crs(lc))
+cls <- clcplus_classes[clcplus_classes$code <= 11, ]
+ct <- terra::coltab(lc)
+if (length(ct) > 0 && !is.null(ct[[1]])) {          # colours stored in the map file
+  ct <- ct[[1]]
+  cols <- rgb(ct[match(cls$code, ct[, 1]), 2:4], maxColorValue = 255)
+} else {
+  cols <- hcl.colors(nrow(cls), "Set 3")
+}
+terra::plot(lc, maxcell = 2e6, legend = FALSE, mar = c(2, 2, 1, 12))
+abline(v = seq(terra::xmin(lc), terra::xmax(lc), by = 1e5),   # tile borders
+       h = seq(terra::ymin(lc), terra::ymax(lc), by = 1e5), lty = 2, col = "grey40")
+if (!is.null(area)) {
+  terra::lines(terra::vect(sf::st_transform(area, terra::crs(lc))), col = "black", lwd = 2.5)
+}
+points(smp_xy, pch = 16, cex = 0.3, col = "navy")
+usr <- par("usr")                                   # plot area: x1, x2, y1, y2
+legend(x = usr[2] + 0.03 * (usr[2] - usr[1]), y = usr[4],   # just right of the map
+       xpd = NA, bty = "n", cex = 0.8, fill = cols, legend = cls$class)
+```
+
+## Step 3: Your own land-cover groups {#sec-land-cover-groups}
+
+For most analyses, the 11 classes are too detailed, and which classes belong together depends on the species and the question. The classes are therefore combined into **groups**, and **this is done in one single place: `landcover_groups` in `config.R`**. Each line assigns one CLCplus class (left, do not change) to a group name of your choice (right):
+
+``` r
+landcover_groups <- c(
+  sealed                      = "sealed",
+  needle_leaved_trees         = "forest",
+  broadleaved_deciduous_trees = "forest",
+  ...
+)
+```
+
+The example uses the four groups of the red-kite study:
+
+| group | CLCplus classes |
+|------------------------------------|------------------------------------|
+| `forest` | needle-leaved, broadleaved deciduous and broadleaved evergreen trees |
+| `open_land` | low-growing woody plants, permanent and periodically herbaceous vegetation, lichens and mosses, non- and sparsely vegetated |
+| `sealed` | sealed surfaces (settlements, roads) |
+| `water` | water |
+
+: Land-cover groups of the example.
+
+::: {.callout-important title="Adjust for your data"}
+Define your own groups in `landcover_groups` (`config.R`) before annotating the fixes (step 4); the example is only one possibility. For a black stork, for instance, you might split `open_land` into permanent grassland (`permanent_herbaceous`, e.g. wet meadows) and arable land (`periodically_herbaceous`), and keep `water` separate. You can also keep all 11 classes by giving each class its own group name. Classes set to `NA` get no group. The column `landcover_class` always keeps the original class, so you can also regroup later without repeating the annotation.
+:::
+
+## Step 4: Annotating the fixes {#sec-land-cover-annotation}
+
+Each fix gets the class of the 10 m cell in which it lies. Unlike the weather (chapter 4) and the terrain (chapter 6), land cover is **not interpolated**: classes are categories, and an "average" of forest and water makes no sense.
+
+```{r}
+#| label: annotate
+tracks <- add_land_cover(tracks, lc,
+                         groups = landcover_groups)   # set in config.R (see step 3)
+```
+
+The function adds three columns: the raster value (`landcover_code`), the CLCplus class (`landcover_class`) and your group (`landcover_group`, step 3). Fixes outside the map, on technical codes (253–255) or on classes that are not assigned to any group get `NA` as group; their number is printed. The table shows how the classes of the fixes were grouped:
+
+```{r}
+#| label: groups
+tracks |>
+  count(landcover_group, landcover_class) |>
+  arrange(landcover_group, desc(n))
+```
+
+## Step 5: Land cover around the fix (optional) {#sec-land-cover-share}
+
+::: {.callout-note title="Optional step"}
+Set `landcover_share_radius_m <- NULL` in `config.R` to skip this step. Nothing else depends on it.
+:::
+
+The class of a single 10 m cell is sensitive to the **position error** of GPS: a fix at the edge of a forest may fall into the neighbouring cell (chapter 6). It also says nothing about the surroundings – a fix on a small meadow inside a large forest gets the same class as a fix in open farmland. A more robust description is the **share of each group in a circle around the fix**, e.g. "70 % forest, 30 % open land within 100 m". `add_land_cover_share()` counts all map cells within the radius and adds one column per group.
+
+```{r}
+#| label: share
+if (!is.null(landcover_share_radius_m)) {
+  tracks <- add_land_cover_share(tracks, lc,
+                                 groups   = landcover_groups,           # set in config.R (see step 3)
+                                 radius_m = landcover_share_radius_m)   # set in config.R (example: 100 m)
+}
+```
+
+```{r}
+#| label: fig-share
+#| fig-cap: "Share of forest within 100 m of the fixes, separately for fixes whose own map cell is forest and open land."
+#| fig-height: 3.5
+if (!is.null(landcover_share_radius_m)) {
+  col <- paste0("lc_share_forest_", landcover_share_radius_m, "m")
+  ggplot(filter(tracks, landcover_group %in% c("forest", "open_land")),
+         aes(.data[[col]], fill = landcover_group)) +
+    geom_histogram(binwidth = 0.05, boundary = 0, position = "identity", alpha = 0.6) +
+    scale_fill_manual(values = c(forest = "darkgreen", open_land = "goldenrod")) +
+    labs(x = paste0("share of forest within ", landcover_share_radius_m, " m"),
+         y = "number of fixes", fill = "class of the fix") +
+    theme_bw()
+}
+```
+
+Many fixes classified as `open_land` have forest nearby, and vice versa: these are fixes near edges, where the class of the single cell is least reliable.
+
+::: {.callout-important title="Adjust for your data"}
+`landcover_share_radius_m`: choose a radius that fits your question – about the size of the GPS error (e.g. 30–50 m) if you only want to make the classification more robust, or larger (e.g. 250–500 m) to describe the landscape around the bird. The columns are named `lc_share_<group>_<radius>m`; to add several radii, run `add_land_cover_share()` several times.
+:::
+
+## Step 6: Checking the result
+
+**Where are the fixes?** @tbl-land-cover-individual shows the share of fixes per group and individual.
+
+```{r}
+#| label: tbl-land-cover-individual
+#| tbl-cap: "Share of fixes (%) in each land-cover group per individual."
+tracks |>
+  count(individual_local_identifier, landcover_group) |>
+  mutate(percent = round(100 * n / sum(n), 1), .by = individual_local_identifier) |>
+  select(-n) |>
+  pivot_wider(names_from = landcover_group, values_from = percent,
+              values_fill = 0, names_sort = TRUE)
+```
+
+**Used versus available.** To describe habitat use, the share of fixes in a land-cover group only becomes meaningful in comparison with how common that group is in the study area. `land_cover_available()` counts the map cells of each group inside the study area polygon (chapter 3). Without a study area (`clip_to_study_area <- FALSE`), this comparison is skipped.
+
+```{r}
+#| label: available
+if (!is.null(area)) {
+  available <- land_cover_available(lc, area, groups = landcover_groups)
+} else {
+  available <- tibble(landcover_group = character(), area_km2 = numeric(), percent = numeric())
+  message("No study area (clip_to_study_area = FALSE): 'available' is not calculated.")
+}
+available
+```
+
+```{r}
+#| label: fig-used-available
+#| fig-cap: "Share of the land-cover groups in the study area (available) and at the fixes of all three red kites (used)."
+#| fig-height: 3.5
+comparison <- bind_rows(
+  available |>
+    transmute(landcover_group, percent, what = "available (study area)"),
+  tracks |>
+    filter(!is.na(landcover_group)) |>
+    count(landcover_group) |>
+    transmute(landcover_group, percent = 100 * n / sum(n), what = "used (fixes)")
+)
+ggplot(comparison, aes(landcover_group, percent, fill = what)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = c("grey70", "steelblue")) +
+  labs(x = NULL, y = "share (%)", fill = NULL) +
+  theme_bw()
+```
+
+In the example, the red kites avoid sealed surfaces, and a larger share of their fixes lies in forest than expected from the forest area. Note that here, all GPS positions (resting and flying) are considered: The birds spend many hours perching, roosting and breeding in trees, whereas foraging flights over open land might be shorter. The individuals also differ (@tbl-land-cover-individual), depending on where a bird has its nest and roosts, and pooled shares can hide such differences. A real habitat-selection analysis would need more (e.g. separating flying and resting fixes, chapter 8, and accounting for the home range of each bird), but such a quick comparison is a useful plausibility check.
+
+### Limitations of land cover at single fixes
+
+- **Position error:** see step 5 – near edges, the class of a single cell is uncertain.
+- **Flying birds:** for a bird soaring at 200 m, the land cover directly below it is less informative than for a perching bird. Consider analysing flying and resting fixes separately (chapter 8).
+- **Map year:** the map shows one year; the tracking data may cover others (see step 1).
+
+## Result
+
+| Column | Meaning |
+|------------------------------------|------------------------------------|
+| `landcover_code` | raster value of CLCplus Backbone at the fix |
+| `landcover_class` | CLCplus class (see @tbl-clcplus-classes) |
+| `landcover_group` | your land-cover group (`landcover_groups` in `config.R`) |
+| `lc_share_<group>_<radius>m` | optional: share (0–1) of each group within the radius around the fix |
+
+: Columns added in this chapter.
+
+```{r}
+#| label: save
+saveRDS(tracks, file_tracks_landcover)
+message("Saved ", format(nrow(tracks), big.mark = ","), " fixes to ", file_tracks_landcover)
+```
