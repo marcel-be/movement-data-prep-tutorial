@@ -4,7 +4,7 @@
 
 If you use this tutorial or parts of its code, please cite the tutorial **together with** the study whose methods it describes:
 
-> Becker, M. (2026). Preparing GPS tracking data for movement analyses: a step-by-step tutorial, illustrated with red kites (*Milvus milvus*) in Hesse. <https://marcel-be.github.io/movement-data-prep-tutorial/>
+> Becker, M. (2026). Preparing GPS tracking data for movement analyses: a step-by-step tutorial, illustrated with red kites (*Milvus milvus*) in Hesse. Zenodo. <https://doi.org/10.5281/zenodo.25294958>
 
 > Becker, M., Schabo, D. G., Heinze, U., Spatz, T., Rösner, S. & Farwig, N. (submitted). Movement traits of a soaring raptor across wind and temporal gradients inform collision-risk mitigation.
 

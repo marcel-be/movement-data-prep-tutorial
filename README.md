@@ -13,6 +13,8 @@ devices and regions**.
 
 📖 **Read the tutorial:** <https://marcel-be.github.io/movement-data-prep-tutorial/>
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25294958.svg)](https://doi.org/10.5281/zenodo.25294958)
+
 ## Contents
 
 | # | Chapter | Status |
@@ -64,7 +66,8 @@ To protect the nest sites of this protected species, the positions of the exampl
 
 ## How to cite
 
-Please cite the tutorial together with the study whose methods it describes; see
+Please cite the tutorial (https://doi.org/10.5281/zenodo.25294958) together with the study
+whose methods it describes; see
 [How to cite this tutorial](https://marcel-be.github.io/movement-data-prep-tutorial/references.html#sec-how-to-cite)
 and [CITATION.cff](CITATION.cff) (GitHub: "Cite this repository").
 

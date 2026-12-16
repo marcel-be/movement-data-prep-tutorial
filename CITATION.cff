@@ -14,6 +14,7 @@ authors:
     given-names: Marcel
 repository-code: "https://github.com/marcel-be/movement-data-prep-tutorial"
 url: "https://marcel-be.github.io/movement-data-prep-tutorial/"
+doi: "10.5281/zenodo.25294958"
 license: MIT
 keywords:
   - GPS tracking
