@@ -1,84 +1,55 @@
+---
+
+editor: 
+  markdown: 
+    wrap: 72
+---
+
 # Welcome {.unnumbered}
 
-This online tutorial explains how to prepare raw GPS tracking
-data (for example from [Movebank](https://www.movebank.org)) for statistical
-analyses of movement behaviour. It shows, step by step, how the data are
+This online tutorial explains how to prepare raw GPS tracking data (for example from [Movebank](https://www.movebank.org)) for statistical analyses of movement behaviour. It shows, step by step, how the data are
 
 - imported and cleaned,
 - restricted to a study area and period (optional),
-- annotated with weather data (ERA5), derived weather and time variables,
-  flight height above ground and land cover, and
-- classified into behavioural states (flying / not flying) with a hidden
-  Markov model.
+- annotated with weather data (ERA5), derived weather and time variables, flight height above ground and land cover, and
+- classified into behavioural states (flying / not flying) with a hidden Markov model.
 
-The result answers questions that raw GPS positions alone cannot answer directly:
-*When was the bird flying? How high above the ground? In which wind, at which
-time of day, over which landscape?* These variables can then help to infer habitat usage or
-collision risk and barrier effects of wind turbines, power lines and other
-human infrastructure for large birds.
+The result answers questions that raw GPS positions alone cannot answer directly: *When was the bird flying? How high above the ground? In which wind, at which time of day, over which landscape?* These variables can then help to infer habitat usage or collision risk and barrier effects of wind turbines, power lines and other human infrastructure for large birds.
 
-All steps are illustrated with three red kites (*Milvus milvus*) tagged in
-Hesse, Germany. The tutorial accompanies the study *"Movement traits of a
-soaring raptor across wind and temporal gradients inform collision-risk
-mitigation"* and is written so that it can be **transferred to other species
-(e.g. black stork), devices and regions**. Many steps also work for other
-GPS-tracked animals; [chapter 0](00-introduction.qmd#sec-scope) shows which.
+All steps are illustrated with three red kites (*Milvus milvus*) tagged in Hesse, Germany. The tutorial accompanies the study *"Movement traits of a soaring raptor across wind and temporal gradients inform collision-risk mitigation"* and is written so that it can be **transferred to other species (e.g. black stork), devices and regions**. Many steps also work for other GPS-tracked animals; [chapter 0](00-introduction.qmd#sec-scope) shows which.
+
+All R Scripts can be found in the [Github Repository](https://github.com/marcel-be/movement-data-prep-tutorial).
 
 ::: {.callout-note title="The example positions were modified"}
-Red kites are a protected species, and their nest sites must not be made
-public. The positions of the example data were therefore modified: the whole
-track of each bird was moved by a fixed distance of a few kilometres, to a
-place with similar land cover, and the GPS and barometric heights were adjusted
-to the terrain at the new position. The names of the birds and the IDs of the
-tags were replaced as well. Distances, speeds, time intervals and flight heights
-above ground are therefore the same as in the original data, and the land cover
-under the positions is very similar. The modification does not affect how any
-step of the tutorial works, and the results differ only slightly from those of
-the original data. They illustrate the methods, but should not be used for
-conclusions about these birds.
+Red kites are a protected species, and their nest sites must not be made public. The positions of the example data were therefore modified: the whole track of each bird was moved by a fixed distance of a few kilometres, to a place with similar land cover, and the GPS and barometric heights were adjusted to the terrain at the new position. The names of the birds and the IDs of the tags were replaced as well. Distances, speeds, time intervals and flight heights above ground are therefore the same as in the original data, and the land cover under the positions is very similar. The modification does not affect how any step of the tutorial works, and the results differ only slightly from those of the original data. They illustrate the methods, but should not be used for conclusions about these birds.
 :::
 
-We thank the Hessian Agency for Nature Conservation, Environment and Geology
-(HLNUG) for funding the project "RoniaH" within the framework of the Lore
-Steubing Institute (LSI).
+We thank the Hessian Agency for Nature Conservation, Environment and Geology (HLNUG) for funding the project "RoniaH" within the framework of the Lore Steubing Institute (LSI).
 
 ::: {.callout-note title="Work in progress"}
-This tutorial is still being developed. The complete workflow runs with the
-example data (three red kites). All steps were
-also checked with data of 60 red kites carrying 55 GPS tags of three
-manufacturers (Ornitela, Anitra, e-obs). We are working on:
+This tutorial is still being developed. The complete workflow runs with the example data (three red kites). All steps were also checked with data of 60 red kites carrying 55 GPS tags of three manufacturers (Ornitela, Anitra, e-obs). We are working on:
 
 - more tag manufacturers (each comes with its own differences and pitfalls),
 - more study areas (so far mainly Germany),
 - more bird species (so far only red kites),
 - more sophisticated statistical methods to estimate the "true" flight height,
-- basic descriptive analyses, e.g. distributions of flight height along
-  temporal, spatial or environmental gradients.
+- basic descriptive analyses, e.g. distributions of flight height along temporal, spatial or environmental gradients.
 :::
 
 ## Who is this for?
 
-Biologists who are comfortable with R but are not data-science or GIS
-specialists. Every chapter explains *why* a step is needed, not only *how* it
-is done.
+Biologists who are comfortable with R but are not data-science or GIS specialists. Every chapter explains *why* a step is needed, not only *how* it is done.
 
 ## How to read this tutorial
 
-- Start with [chapter 0](00-introduction.qmd) for the overall workflow and
-  the data format that all chapters expect.
-- [Chapter 1](01-setup.qmd) shows how to install everything and get the
-  example data.
-- Chapters 2–9 each cover one processing step. Each chapter is also
-  available as a plain R script in the folder `scripts/`.
+- Start with [chapter 0](00-introduction.qmd) for the overall workflow and the data format that all chapters expect.
+- [Chapter 1](01-setup.qmd) shows how to install everything and get the example data.
+- Chapters 2–9 each cover one processing step. Each chapter is also available as a plain R script in the folder `scripts/`.
 
 ::: {.callout-important title="Adjust for your data"}
-Boxes like this one mark the places where you have to make decisions for
-your own species, devices or study area. In the code, the same places are
-marked with comments starting with `# >>> ADJUST:`. Almost all of them are
-collected in the file `config.R`.
+Boxes like this one mark the places where you have to make decisions for your own species, devices or study area. In the code, the same places are marked with comments starting with `# >>> ADJUST:`. Almost all of them are collected in the file `config.R`.
 :::
 
 ::: {.callout-note title="Optional step"}
-Boxes like this one mark optional steps and explain what happens if you skip
-them.
+Boxes like this one mark optional steps and explain what happens if you skip them.
 :::

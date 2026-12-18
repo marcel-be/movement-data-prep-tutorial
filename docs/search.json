@@ -4,9 +4,9 @@
     "href": "index.html",
     "title": "Preparing GPS tracking data for movement analyses",
     "section": "",
-    "text": "Welcome\nThis online tutorial explains how to prepare raw GPS tracking data (for example from Movebank) for statistical analyses of movement behaviour. It shows, step by step, how the data are\nThe result answers questions that raw GPS positions alone cannot answer directly: When was the bird flying? How high above the ground? In which wind, at which time of day, over which landscape? These variables can then help to infer habitat usage or collision risk and barrier effects of wind turbines, power lines and other human infrastructure for large birds.\nAll steps are illustrated with three red kites (Milvus milvus) tagged in Hesse, Germany. The tutorial accompanies the study “Movement traits of a soaring raptor across wind and temporal gradients inform collision-risk mitigation” and is written so that it can be transferred to other species (e.g. black stork), devices and regions. Many steps also work for other GPS-tracked animals; chapter 0 shows which.\nWe thank the Hessian Agency for Nature Conservation, Environment and Geology (HLNUG) for funding the project “RoniaH” within the framework of the Lore Steubing Institute (LSI).",
+    "text": "Welcome\neditor: markdown: wrap: 72 —\nThis online tutorial explains how to prepare raw GPS tracking data (for example from Movebank) for statistical analyses of movement behaviour. It shows, step by step, how the data are\nThe result answers questions that raw GPS positions alone cannot answer directly: When was the bird flying? How high above the ground? In which wind, at which time of day, over which landscape? These variables can then help to infer habitat usage or collision risk and barrier effects of wind turbines, power lines and other human infrastructure for large birds.\nAll steps are illustrated with three red kites (Milvus milvus) tagged in Hesse, Germany. The tutorial accompanies the study “Movement traits of a soaring raptor across wind and temporal gradients inform collision-risk mitigation” and is written so that it can be transferred to other species (e.g. black stork), devices and regions. Many steps also work for other GPS-tracked animals; chapter 0 shows which.\nAll R Scripts can be found in the Github Repository.\nWe thank the Hessian Agency for Nature Conservation, Environment and Geology (HLNUG) for funding the project “RoniaH” within the framework of the Lore Steubing Institute (LSI).",
     "crumbs": [
-      "Welcome"
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>wrap: 72</span>"
     ]
   },
   {
@@ -16,7 +16,7 @@
     "section": "Who is this for?",
     "text": "Who is this for?\nBiologists who are comfortable with R but are not data-science or GIS specialists. Every chapter explains why a step is needed, not only how it is done.",
     "crumbs": [
-      "Welcome"
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>wrap: 72</span>"
     ]
   },
   {
@@ -26,7 +26,7 @@
     "section": "How to read this tutorial",
     "text": "How to read this tutorial\n\nStart with chapter 0 for the overall workflow and the data format that all chapters expect.\nChapter 1 shows how to install everything and get the example data.\nChapters 2–9 each cover one processing step. Each chapter is also available as a plain R script in the folder scripts/.\n\n\n\n\n\n\n\nImportantAdjust for your data\n\n\n\nBoxes like this one mark the places where you have to make decisions for your own species, devices or study area. In the code, the same places are marked with comments starting with # &gt;&gt;&gt; ADJUST:. Almost all of them are collected in the file config.R.\n\n\n\n\n\n\n\n\nNoteOptional step\n\n\n\nBoxes like this one mark optional steps and explain what happens if you skip them.",
     "crumbs": [
-      "Welcome"
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>wrap: 72</span>"
     ]
   },
   {
